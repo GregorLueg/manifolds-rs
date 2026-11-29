@@ -4080,7 +4080,7 @@ dependencies = [
 
 [[package]]
 name = "manifolds-rs"
-version = "0.10.2"
+version = "0.10.3"
 dependencies = [
  "ann-search-rs",
  "approx",
