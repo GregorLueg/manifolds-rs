@@ -2873,7 +2873,7 @@ dependencies = [
 
 [[package]]
 name = "manifolds-py"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "cubecl",
  "faer",
@@ -2887,7 +2887,7 @@ dependencies = [
 
 [[package]]
 name = "manifolds-rs"
-version = "0.10.2"
+version = "0.10.3"
 dependencies = [
  "ann-search-rs",
  "approx",
