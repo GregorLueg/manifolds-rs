@@ -1431,7 +1431,8 @@ umap-learn 0.6 initialisation). Computed on the CPU either way.</p>
 <code>"adam_v06_gpu"</code> (the umap-learn 0.6 Adam). The CPU names
 (<code>"adam_parallel"</code>, <code>"adam"</code>, <code>"adam_v06"</code>, <code>"sgd"</code>,
 <code>"sgd_parallel"</code>) still work and run the optimisation on the CPU
-after the GPU neighbour search.</p>
+after the GPU neighbour search. An mlx build adds <code>"adam_mlx"</code>
+and <code>"adam_v06_mlx"</code> (search on wgpu, optimiser on MLX).</p>
               </div>
             </td>
             <td>
@@ -1710,7 +1711,7 @@ device alongside the rest of the update.</p>
           </tr>
       </tbody>
     </table>
-        <p>Everything else is as <code>UMAPGpu</code>, bar <code>"adam_v06"</code> and <code>"adam_v06_gpu"</code>:
+        <p>Everything else is as <code>UMAPGpu</code>, bar the <code>"adam_v06"</code> optimisers:
 the umap-learn 0.6 Adam has no density term.</p>
 
 

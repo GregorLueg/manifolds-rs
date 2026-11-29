@@ -1570,7 +1570,7 @@ umap-learn 0.6 initialisation).</p>
 umap-learn 0.6 Adam, not with <code>DensMAP</code>; with <code>init="recursive"</code>
 it takes the short warm-up umap-learn uses for a good start),
 <code>"sgd"</code> or <code>"sgd_parallel"</code>. The last is not reproducible run
-to run.</p>
+to run. An mlx build adds <code>"adam_mlx"</code> and <code>"adam_v06_mlx"</code>.</p>
               </div>
             </td>
             <td>
@@ -1856,8 +1856,8 @@ corrects a settled embedding rather than fighting the layout.</p>
           </tr>
       </tbody>
     </table>
-        <p>Everything else is as <code>UMAP</code>, bar <code>optimiser="adam_v06"</code>: the umap-learn
-0.6 Adam has no density term.</p>
+        <p>Everything else is as <code>UMAP</code>, bar <code>optimiser="adam_v06"</code> and
+<code>"adam_v06_mlx"</code>: the umap-learn 0.6 Adam has no density term.</p>
 
 
 

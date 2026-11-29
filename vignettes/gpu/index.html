@@ -1666,7 +1666,7 @@ the CPU after a GPU search. Graph construction and initialisation stay on
 the CPU. densMAP's density term runs on the device with <code>"adam_gpu"</code>; the
 radii come back to the host in between so the correlation statistics can
 accumulate in float64. The 0.6 Adam has no density term, so <code>DensMAPGpu</code>
-refuses both <code>"adam_v06"</code> names.</li>
+refuses every <code>"adam_v06"</code> name.</li>
 <li><code>TSNEGpu</code> and <code>DREAMSGpu</code>: the neighbour search always. With
 <code>approx="fft_3k_gpu"</code> the whole optimisation stays on the device too: the
 three-kernel FFT repulsion, with the embedding resident between epochs. The
@@ -2239,6 +2239,7 @@ maturin<span class="w"> </span>develop<span class="w"> </span>--release<span cla
 <p><code>mf.mlx_available()</code> is <code>True</code> only in an mlx build that found mlx-c. MLX is
 not a separate set of estimators; the CPU estimators gain a few extra names:</p>
 <div class="highlight"><pre><span></span><span class="n">mf</span><span class="o">.</span><span class="n">UMAP</span><span class="p">(</span><span class="n">ann</span><span class="o">=</span><span class="s2">"nndescent_mlx"</span><span class="p">,</span> <span class="n">optimiser</span><span class="o">=</span><span class="s2">"adam_mlx"</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+<span class="n">mf</span><span class="o">.</span><span class="n">UMAP</span><span class="p">(</span><span class="n">optimiser</span><span class="o">=</span><span class="s2">"adam_v06_mlx"</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="s2">"recursive"</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
 <span class="n">mf</span><span class="o">.</span><span class="n">DensMAP</span><span class="p">(</span><span class="n">optimiser</span><span class="o">=</span><span class="s2">"adam_mlx"</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
 <span class="n">mf</span><span class="o">.</span><span class="n">TSNE</span><span class="p">(</span><span class="n">ann</span><span class="o">=</span><span class="s2">"nndescent_mlx"</span><span class="p">,</span> <span class="n">approx</span><span class="o">=</span><span class="s2">"fft_3k_mlx"</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
 <span class="n">mf</span><span class="o">.</span><span class="n">DREAMS</span><span class="p">(</span><span class="n">approx</span><span class="o">=</span><span class="s2">"fft_3k_mlx"</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
