@@ -25,6 +25,12 @@ name = "tsne_graph"
 harness = false
 required-features = ["large_scale_diagnostics"]
 
+## Stage-split timing of a parametric UMAP training step. Plain `main`.
+[[bench]]
+name = "parametric"
+harness = false
+required-features = ["parametric", "large_scale_diagnostics"]
+
 ## Timing and recall of the CPU NN-Descent and IVF kNN graphs. Plain `main`.
 [[bench]]
 name = "knn"
