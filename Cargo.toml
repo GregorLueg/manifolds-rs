@@ -59,12 +59,13 @@ gpu = ["ann-search-rs/gpu", "cubecl", "cubecl-utils-rs"]
 mlx = ["ann-search-rs/mlx"]
 ## Tests for large scale diagnostics - for development only!
 large_scale_diagnostics = []
-## Experimental: burn's wgpu backend on Metal for the parametric bench.
-burn_gpu = ["parametric", "burn/metal", "burn/autotune"]
-## Experimental: as `burn_gpu`, plus burn's kernel fusion.
-burn_gpu_fusion = ["burn_gpu", "burn/fusion"]
-## Experimental: burn's generic wgpu backend (WGSL kernels) with fusion, for the parametric bench.
-burn_wgpu = ["parametric", "burn/wgpu", "burn/autotune", "burn/fusion"]
+## Parametric UMAP training on the GPU via burn, with kernel fusion and
+## autotune. Pass `Device::metal` on Apple Silicon (MSL kernels) or
+## `Device::wgpu` elsewhere (WGSL kernels on Vulkan, DX12 or Metal).
+parametric_gpu = ["parametric", "burn/metal", "burn/autotune", "burn/fusion"]
+## As `parametric_gpu`, plus `Device::vulkan` with SPIR-V kernels for Linux and
+## Windows. Needs the Vulkan SDK to build on macOS.
+parametric_vulkan = ["parametric_gpu", "burn/vulkan"]
 ## Accept `ndarray` 2-D arrays wherever a faer matrix is accepted.
 ##
 ## This makes `ndarray` a public dependency, so a downstream crate pinned to a

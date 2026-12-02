@@ -44,6 +44,7 @@ Linux GPU tests need Vulkan (`libvulkan1 mesa-vulkan-drivers libgl1-mesa-dri`) a
 ## Feature flags
 
 - `parametric`: parametric UMAP via `burn` (+ `serde`, `bincode` for model I/O).
+- `parametric_gpu`: burn's GPU backends for parametric training, with fusion and autotune: `Device::metal` (MSL) and `Device::wgpu` (WGSL). `parametric_vulkan` adds `Device::vulkan` (SPIR-V); it needs the Vulkan SDK to build on macOS. Without these, `Device::flex()` is the only device and trains on the faer CPU trainer.
 - `fft_tsne`: FFT-accelerated tSNE via `rustfft` + `realfft` (pure Rust). `n_fft` is padded to the next `2^a` or `3 * 2^a` (`fft_len` in `utils/fft.rs`).
 - `gpu`: GPU kNN + GPU Adam UMAP (`adam_gpu`, and the umap-learn 0.6 `adam_v06_gpu`) + device-resident three-kernel FFT tSNE + PHATE's spectral landmark selection via `cubecl` (wgpu/CUDA) and `ann-search-rs/gpu`. GPU code paths run in `f32` only (WGSL has no `f64`). `GpuTensor`, `GpuLimits`, `grid_2d`, `checked_cube_count`, `resolve_workgroup_size` and `CubeclFloat` come from `cubecl-utils-rs`; allocations and grid sizing are fallible and every limit is queried off the device, never assumed.
 - `mlx`: experimental, Apple Silicon only, `f32` only. kNN, UMAP Adam (`adam_mlx`, and the umap-learn 0.6 `adam_v06_mlx`), three-kernel FFT tSNE and PHATE's spectral landmark selection on MLX via mlx-c. `build.rs` sets `cfg(mlx_available)` only if it finds mlx-c, so MLX code gates on that cfg rather than on the feature, and `MLX_AVAILABLE` reports the result.

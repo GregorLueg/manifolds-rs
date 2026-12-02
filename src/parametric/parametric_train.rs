@@ -23,6 +23,22 @@ use crate::utils::traits::ManifoldsFloat;
 // Params //
 ////////////
 
+/// Default batch size of the faer CPU trainer. CPU time per row does not
+/// depend on the batch size, so small batches buy more optimiser steps per
+/// epoch for free.
+const CPU_BATCH_SIZE: usize = 256;
+
+/// Default learning rate of the faer CPU trainer.
+const CPU_LR: f64 = 1e-3;
+
+/// Default batch size of the burn trainer on a GPU. Small batches leave the
+/// device idle between dispatches; large ones amortise them.
+const GPU_BATCH_SIZE: usize = 4096;
+
+/// Default learning rate of the burn trainer on a GPU, raised over the CPU
+/// one to make up for the fewer steps per epoch of the larger batch.
+const GPU_LR: f64 = 4e-3;
+
 /// Parameters for parametric UMAP training
 #[derive(Clone, Debug)]
 pub struct TrainParametricParams<T> {
@@ -30,16 +46,18 @@ pub struct TrainParametricParams<T> {
     pub a: T,
     /// Curve parameter for repulsive force. Fitted from `min_dist` and `spread`.
     pub b: T,
-    /// Learning rate for the optimiser
-    pub lr: T,
+    /// Learning rate for the optimiser. `None` picks `1e-3` on the faer CPU
+    /// trainer and `4e-3` on burn devices.
+    pub lr: Option<T>,
     /// Coefficient in front of the negative Pearson correlation coefficient
     /// that encourages similar distance in the embedding space as in the
     /// original target space.
     pub corr_weight: T,
     /// Number of epochs to train the neural net for (typically 500).
     pub n_epochs: usize,
-    /// Batch size - typically 256.
-    pub batch_size: usize,
+    /// Positive edges per batch. `None` picks `256` on the faer CPU trainer
+    /// and `4096` on burn devices.
+    pub batch_size: Option<usize>,
     /// Number of negative samples per positive edge (typically 5).
     pub neg_sample_rate: usize,
 }
@@ -76,9 +94,11 @@ where
     /// * `corr_weight` - Coefficient in front of the Pearson correlation loss
     ///   that encourages similar distance between embedding space and original
     ///   space.
-    /// * `lr` - Optional learning rate. Default: `0.001`.
+    /// * `lr` - Optional learning rate. Default: picked per trainer, see
+    ///   [`TrainParametricParams::lr`].
     /// * `n_epochs` - Optional number of epochs. Default: `500`.
-    /// * `batch_size` - Optional batch size. Default: `256`.
+    /// * `batch_size` - Optional batch size. Default: picked per trainer, see
+    ///   [`TrainParametricParams::batch_size`].
     /// * `neg_sample_rate` - Optional negative sampling rate. Defaults to `5`.
     pub fn from_min_dist_spread(
         min_dist: T,
@@ -96,9 +116,9 @@ where
             a,
             b,
             corr_weight,
-            lr: lr.unwrap_or(T::from_f64(0.001).unwrap()),
+            lr,
             n_epochs: n_epochs.unwrap_or(500),
-            batch_size: batch_size.unwrap_or(256),
+            batch_size,
             neg_sample_rate: neg_sample_rate.unwrap_or(5),
         }
     }
@@ -190,6 +210,30 @@ where
     }
 }
 
+impl<T: Float + FromPrimitive> TrainParametricParams<T> {
+    /// Batch size and learning rate, with unset values filled in for the
+    /// trainer that runs.
+    ///
+    /// ### Params
+    ///
+    /// * `gpu` - `true` for the burn trainer, `false` for the faer CPU trainer
+    ///
+    /// ### Returns
+    ///
+    /// `(batch_size, lr)`.
+    pub(crate) fn resolve_batch_lr(&self, gpu: bool) -> (usize, T) {
+        let (batch, lr) = if gpu {
+            (GPU_BATCH_SIZE, GPU_LR)
+        } else {
+            (CPU_BATCH_SIZE, CPU_LR)
+        };
+        (
+            self.batch_size.unwrap_or(batch),
+            self.lr.unwrap_or_else(|| T::from_f64(lr).unwrap()),
+        )
+    }
+}
+
 impl<T> Default for TrainParametricParams<T>
 where
     T: Float + FromPrimitive + Element,
@@ -235,7 +279,8 @@ where
 /// On `Device::flex()` the network trains on the faer CPU trainer, which runs
 /// this model several times faster than burn's CPU backends, and its weights
 /// are loaded into the burn model afterwards. Every other device trains with
-/// burn's autodiff.
+/// burn's autodiff. Unset batch size and learning rate default per trainer,
+/// see [`TrainParametricParams::batch_size`] and [`TrainParametricParams::lr`].
 ///
 /// ### Params
 ///
@@ -289,7 +334,9 @@ where
 
     let mut rng = StdRng::seed_from_u64(seed as u64);
     let mut epoch_edges: Vec<u32> = Vec::with_capacity(sampler.n_edges());
-    let mut rows: Vec<u32> = Vec::with_capacity(train_params.batch_size * (2 + neg_rate));
+    let (batch_size, lr) = train_params.resolve_batch_lr(true);
+    let lr = ToPrimitive::to_f64(&lr).unwrap();
+    let mut rows: Vec<u32> = Vec::with_capacity(batch_size * (2 + neg_rate));
 
     let mut model: UmapMlp = model_config.init(device);
     let mut optim = AdamConfig::new().init();
@@ -304,7 +351,7 @@ where
         let mut n_batches = 0;
 
         sampler.sample_epoch(&mut rng, &mut epoch_edges);
-        for edges in epoch_edges.chunks(train_params.batch_size) {
+        for edges in epoch_edges.chunks(batch_size) {
             sampler.fill_batch(edges, neg_rate, &mut rng, &mut rows);
             let n_rows = rows.len();
             let idx = Tensor::<1, Int>::from_ints(TensorData::new(rows.clone(), [n_rows]), device);
@@ -327,7 +374,7 @@ where
 
             let grads = loss.backward();
             let grads = GradientsParams::from_grads(grads, &model);
-            model = optim.step(ToPrimitive::to_f64(&train_params.lr).unwrap(), model, grads);
+            model = optim.step(lr, model, grads);
 
             // Only sync when we actually need the value
             if should_log {
@@ -390,10 +437,19 @@ mod parametric_train_tests {
 
         assert!(params.a > 0.0);
         assert!(params.b > 0.0);
-        assert!(params.lr > 0.0);
         assert!(params.n_epochs > 0);
-        assert!(params.batch_size > 0);
         assert!(params.neg_sample_rate > 0);
+    }
+
+    #[test]
+    fn test_resolve_batch_lr_defaults_per_trainer_and_keeps_overrides() {
+        let mut params = TrainParametricParams::<f64>::default_2d();
+        assert_eq!(params.resolve_batch_lr(false), (CPU_BATCH_SIZE, CPU_LR));
+        assert_eq!(params.resolve_batch_lr(true), (GPU_BATCH_SIZE, GPU_LR));
+        params.batch_size = Some(512);
+        params.lr = Some(0.01);
+        assert_eq!(params.resolve_batch_lr(false), (512, 0.01));
+        assert_eq!(params.resolve_batch_lr(true), (512, 0.01));
     }
 
     #[test]
@@ -430,7 +486,7 @@ mod parametric_train_tests {
         let config = UmapMlpConfig::from_params(6, vec![16, 8], 2);
         let mut params = TrainParametricParams::<f32>::default_2d();
         params.n_epochs = 3;
-        params.batch_size = 16;
+        params.batch_size = Some(16);
 
         let device = Device::flex();
         let (embd, model) = train_parametric_umap(

@@ -5108,7 +5108,8 @@ where
 /// * `umap_params` - Configuration parameters for parametric UMAP
 /// * `device` - Burn device for neural network training. `Device::flex()`
 ///   trains on the faer CPU trainer; every other device trains with burn's
-///   autodiff.
+///   autodiff. `Device::metal` and `Device::wgpu` need the `parametric_gpu`
+///   feature, `Device::vulkan` the `parametric_vulkan` feature.
 /// * `seed` - Random seed for reproducibility
 /// * `verbose` - If `0` -> silent or `1` for normal verbosity, `2` for detailed
 ///   verbosity.
@@ -5206,7 +5207,8 @@ where
 /// * `umap_params` - Configuration parameters for parametric UMAP
 /// * `device` - Burn device for neural network training. `Device::flex()`
 ///   trains on the faer CPU trainer; every other device trains with burn's
-///   autodiff.
+///   autodiff. `Device::metal` and `Device::wgpu` need the `parametric_gpu`
+///   feature, `Device::vulkan` the `parametric_vulkan` feature.
 /// * `seed` - Random seed for reproducibility
 /// * `verbose` - If `0` -> silent or `1` for normal verbosity, `2` for detailed
 ///   verbosity.

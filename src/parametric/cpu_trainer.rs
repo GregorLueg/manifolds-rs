@@ -621,6 +621,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
     );
     let (mut beta1_t, mut beta2_t) = (T::one(), T::one());
 
+    let (batch_size, lr) = train_params.resolve_batch_lr(false);
     let mut epoch_edges = Vec::with_capacity(sampler.n_edges());
     let mut rows = Vec::new();
     let mut xb: Vec<T> = Vec::new();
@@ -631,7 +632,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
         let (mut total_loss, mut n_batches) = (0.0, 0usize);
 
         sampler.sample_epoch(&mut rng, &mut epoch_edges);
-        for edges in epoch_edges.chunks(train_params.batch_size) {
+        for edges in epoch_edges.chunks(batch_size) {
             sampler.fill_batch(edges, neg_rate, &mut rng, &mut rows);
             xb.resize(rows.len() * n_features, T::zero());
             xb.par_chunks_mut(n_features)
@@ -655,7 +656,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
 
             beta1_t *= beta1;
             beta2_t *= beta2;
-            let lr_t = train_params.lr * (T::one() - beta2_t).sqrt() / (T::one() - beta1_t);
+            let lr_t = lr * (T::one() - beta2_t).sqrt() / (T::one() - beta1_t);
             mlp.params
                 .iter_mut()
                 .zip(m.iter_mut().zip(v.iter_mut()))

@@ -9,10 +9,11 @@
 //!   reference)
 //! - `PARAM_BENCH_DATA` = path to raw f32 data with 50 columns, replacing the
 //!   synthetic clusters
-//! - `PARAM_BENCH_DEVICE` = `flex` (default, the faer CPU trainer) | `metal`
-//!   (burn, needs `burn_gpu`) | `wgpu` (burn, needs `burn_wgpu`)
+//! - `PARAM_BENCH_DEVICE` = `flex` (default, the faer CPU trainer) | `metal` |
+//!   `wgpu` (burn, need `parametric_gpu`) | `vulkan` (needs `parametric_vulkan`)
 //! - `PARAM_BENCH_BATCH`, `PARAM_BENCH_EPOCHS`, `PARAM_BENCH_LR` override batch
-//!   size, epochs and learning rate
+//!   size, epochs and learning rate (batch size and learning rate default per
+//!   trainer when unset)
 //!
 //! ```sh
 //! cargo bench --features parametric,large_scale_diagnostics --bench parametric
@@ -135,14 +136,13 @@ fn main() {
 
     let params = ParametricUmapParams::<f32>::default();
     let mut train_params = params.train_param.clone();
-    train_params.batch_size = env_usize("PARAM_BENCH_BATCH", train_params.batch_size);
     train_params.n_epochs = env_usize("PARAM_BENCH_EPOCHS", train_params.n_epochs);
-    if let Some(lr) = std::env::var("PARAM_BENCH_LR")
+    train_params.batch_size = std::env::var("PARAM_BENCH_BATCH")
         .ok()
-        .and_then(|v| v.parse().ok())
-    {
-        train_params.lr = lr;
-    }
+        .and_then(|v| v.parse().ok());
+    train_params.lr = std::env::var("PARAM_BENCH_LR")
+        .ok()
+        .and_then(|v| v.parse().ok());
     let trainer = std::env::var("PARAM_BENCH_TRAINER").unwrap_or_else(|_| "param".into());
     let backend = std::env::var("PARAM_BENCH_DEVICE").unwrap_or_else(|_| "flex".into());
 
@@ -180,13 +180,15 @@ fn main() {
         .expect("umap"),
         _ => {
             let device = match backend.as_str() {
-                #[cfg(feature = "burn_wgpu")]
+                #[cfg(feature = "parametric_gpu")]
                 "wgpu" => Device::wgpu(burn::tensor::DeviceKind::DefaultDevice),
-                #[cfg(feature = "burn_gpu")]
+                #[cfg(feature = "parametric_vulkan")]
+                "vulkan" => Device::vulkan(burn::tensor::DeviceKind::DefaultDevice),
+                #[cfg(feature = "parametric_gpu")]
                 "metal" => Device::metal(burn::tensor::DeviceKind::DefaultDevice),
                 _ => Device::flex(),
             };
-            #[cfg(any(feature = "burn_gpu", feature = "burn_wgpu"))]
+            #[cfg(feature = "parametric_gpu")]
             println!("device: {:?}", device.identity());
             let config = UmapMlpConfig::from_params(N_DIM, params.hidden_layers.clone(), 2);
             train_parametric_umap(
@@ -213,12 +215,11 @@ fn main() {
     let r = recall(&exact_knn(&x_rm, N_DIM, K), &exact_knn(&y_rm, 2, K));
 
     println!(
-        "{trainer:<5} {:<5} batch {:>5} epochs {:>4} lr {:<6} fusion {:<5} | {:>8.2?} total, {:>7.3} s/epoch | recall@{K} {:.3}",
+        "{trainer:<5} {:<6} batch {:<12} epochs {:>4} lr {:<12} | {:>8.2?} total, {:>7.3} s/epoch | recall@{K} {:.3}",
         if trainer == "param" { backend.as_str() } else { "cpu" },
-        train_params.batch_size,
+        format!("{:?}", train_params.batch_size),
         train_params.n_epochs,
-        train_params.lr,
-        cfg!(any(feature = "burn_gpu_fusion", feature = "burn_wgpu")),
+        format!("{:?}", train_params.lr),
         wall,
         wall.as_secs_f64() / train_params.n_epochs as f64,
         r
