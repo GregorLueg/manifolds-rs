@@ -1,18 +1,19 @@
 //! The trainings parameters and trainings loop for the parametric UMAP.
 
 use burn::{
-    data::dataloader::{DataLoaderBuilder, Dataset},
     optim::{AdamConfig, GradientsParams},
     prelude::*,
     tensor::Element,
 };
 use faer::MatRef;
 use num_traits::{Float, FromPrimitive, ToPrimitive};
+use rand::rngs::StdRng;
+use rand::SeedableRng;
 
 use crate::data::structures::*;
-use crate::parametric::batch::*;
 use crate::parametric::dataset::*;
 use crate::parametric::model::*;
+use crate::parametric::sampling::EdgeSampler;
 use crate::prelude::Verbosity;
 use crate::training::umap_optimisers::{DEFAULT_MIN_DIST, DEFAULT_SPREAD};
 
@@ -276,19 +277,16 @@ where
     let n_samples = data.nrows();
 
     let tensor_data: Tensor<2> = data_to_tensor(data, device);
-    let edge_dataset = graph_to_trainings_data(&graph_data);
+    let sampler = EdgeSampler::new(&graph_data);
+    let neg_rate = train_params.neg_sample_rate;
 
     if verbosity.normal_verbosity() {
-        println!(" Training on {} positive edges ...", edge_dataset.len());
+        println!(" Training on {} positive edges ...", sampler.n_edges());
     }
 
-    let batcher = UmapBatcher::new(train_params.neg_sample_rate, n_samples, seed as u64);
-    let dataloader = DataLoaderBuilder::new(batcher)
-        .set_device(device.clone())
-        .batch_size(train_params.batch_size)
-        .shuffle(seed as u64)
-        .num_workers(4)
-        .build(edge_dataset);
+    let mut rng = StdRng::seed_from_u64(seed as u64);
+    let mut epoch_edges: Vec<u32> = Vec::with_capacity(sampler.n_edges());
+    let mut rows: Vec<u32> = Vec::with_capacity(train_params.batch_size * (2 + neg_rate));
 
     let mut model: UmapMlp = model_config.init(device);
     let mut optim = AdamConfig::new().init();
@@ -302,33 +300,26 @@ where
         let mut total_loss = 0.0;
         let mut n_batches = 0;
 
-        for batch in dataloader.iter() {
-            let batch = batch.expect("in-memory edge dataset yields every batch");
-            let src_feats = tensor_data.clone().select(0, batch.src_indices.clone());
-            let dst_feats = tensor_data.clone().select(0, batch.dst_indices.clone());
-
-            let src_embed = model.forward(src_feats.clone());
-            let dst_embed = model.forward(dst_feats.clone());
+        sampler.sample_epoch(&mut rng, &mut epoch_edges);
+        for edges in epoch_edges.chunks(train_params.batch_size) {
+            sampler.fill_batch(edges, neg_rate, &mut rng, &mut rows);
+            let n_rows = rows.len();
+            let idx = Tensor::<1, Int>::from_ints(TensorData::new(rows.clone(), [n_rows]), device);
+            let feats = tensor_data.clone().select(0, idx);
+            let embed = model.forward(feats.clone());
 
             let loss = if use_correlation {
-                umap_loss_with_correlation(
-                    src_embed,
-                    dst_embed,
-                    src_feats,
-                    dst_feats,
-                    batch.targets,
+                umap_loss_contiguous_with_correlation(
+                    embed,
+                    feats,
+                    edges.len(),
+                    neg_rate,
                     train_params.a,
                     train_params.b,
                     train_params.corr_weight,
                 )
             } else {
-                umap_loss(
-                    src_embed,
-                    dst_embed,
-                    batch.targets,
-                    train_params.a,
-                    train_params.b,
-                )
+                umap_loss_contiguous(embed, edges.len(), neg_rate, train_params.a, train_params.b)
             };
 
             let grads = loss.backward();
@@ -378,6 +369,7 @@ where
 #[cfg(test)]
 mod parametric_train_tests {
     use super::*;
+    use burn::data::dataloader::Dataset;
     use faer::Mat;
     #[test]
     fn test_data_to_tensor_shape() {
