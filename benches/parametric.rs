@@ -10,7 +10,7 @@
 //! - `PARAM_BENCH_DATA` = path to raw f32 data with 50 columns, replacing the
 //!   synthetic clusters
 //! - `PARAM_BENCH_DEVICE` = `flex` (default, the faer CPU trainer) | `metal`
-//!   (burn, needs `burn_gpu`)
+//!   (burn, needs `burn_gpu`) | `wgpu` (burn, needs `burn_wgpu`)
 //! - `PARAM_BENCH_BATCH`, `PARAM_BENCH_EPOCHS`, `PARAM_BENCH_LR` override batch
 //!   size, epochs and learning rate
 //!
@@ -180,10 +180,14 @@ fn main() {
         .expect("umap"),
         _ => {
             let device = match backend.as_str() {
+                #[cfg(feature = "burn_wgpu")]
+                "wgpu" => Device::wgpu(burn::tensor::DeviceKind::DefaultDevice),
                 #[cfg(feature = "burn_gpu")]
                 "metal" => Device::metal(burn::tensor::DeviceKind::DefaultDevice),
                 _ => Device::flex(),
             };
+            #[cfg(any(feature = "burn_gpu", feature = "burn_wgpu"))]
+            println!("device: {:?}", device.identity());
             let config = UmapMlpConfig::from_params(N_DIM, params.hidden_layers.clone(), 2);
             train_parametric_umap(
                 data.as_ref(),
@@ -214,7 +218,7 @@ fn main() {
         train_params.batch_size,
         train_params.n_epochs,
         train_params.lr,
-        cfg!(feature = "burn_gpu_fusion"),
+        cfg!(any(feature = "burn_gpu_fusion", feature = "burn_wgpu")),
         wall,
         wall.as_secs_f64() / train_params.n_epochs as f64,
         r

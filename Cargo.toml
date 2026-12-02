@@ -63,6 +63,8 @@ large_scale_diagnostics = []
 burn_gpu = ["parametric", "burn/metal", "burn/autotune"]
 ## Experimental: as `burn_gpu`, plus burn's kernel fusion.
 burn_gpu_fusion = ["burn_gpu", "burn/fusion"]
+## Experimental: burn's generic wgpu backend (WGSL kernels) with fusion, for the parametric bench.
+burn_wgpu = ["parametric", "burn/wgpu", "burn/autotune", "burn/fusion"]
 ## Accept `ndarray` 2-D arrays wherever a faer matrix is accepted.
 ##
 ## This makes `ndarray` a public dependency, so a downstream crate pinned to a
