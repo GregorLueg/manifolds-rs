@@ -11,11 +11,13 @@ use rand::rngs::StdRng;
 use rand::SeedableRng;
 
 use crate::data::structures::*;
+use crate::parametric::cpu_trainer::train_parametric_umap_cpu;
 use crate::parametric::dataset::*;
 use crate::parametric::model::*;
 use crate::parametric::sampling::EdgeSampler;
 use crate::prelude::Verbosity;
 use crate::training::umap_optimisers::{DEFAULT_MIN_DIST, DEFAULT_SPREAD};
+use crate::utils::traits::ManifoldsFloat;
 
 ////////////
 // Params //
@@ -224,28 +226,16 @@ where
     Tensor::<2>::from_data(TensorData::new(data_flat, [n_samples, n_features]), device)
 }
 
-/// Transform a graph into a UmapEdgeDataSet
-///
-/// ### Params
-///
-/// * `graph_data` - The underlying graph data
-///
-/// ### Returns
-///
-/// The UmapEdgeDataset
-pub fn graph_to_trainings_data<T>(graph_data: &CoordinateList<T>) -> UmapEdgeDataset {
-    let mut edges: Vec<(usize, usize, f32)> = Vec::with_capacity(graph_data.col_indices.len());
-    for (idx, &col) in graph_data.col_indices.iter().enumerate() {
-        edges.push((graph_data.row_indices[idx], col, 1.0f32));
-    }
-    UmapEdgeDataset { edges }
-}
-
 //////////////
 // Training //
 //////////////
 
 /// Training loop for parametric UMAP
+///
+/// On `Device::flex()` the network trains on the faer CPU trainer, which runs
+/// this model several times faster than burn's CPU backends, and its weights
+/// are loaded into the burn model afterwards. Every other device trains with
+/// burn's autodiff.
 ///
 /// ### Params
 ///
@@ -270,8 +260,21 @@ pub fn train_parametric_umap<T>(
     verbosity: Verbosity,
 ) -> (Vec<Vec<T>>, TrainedUmapModel<T>)
 where
-    T: Element + Float + FromPrimitive + ToPrimitive,
+    T: ManifoldsFloat + Element,
 {
+    if *device == Device::flex() {
+        let mut dims = vec![model_config.input_size];
+        dims.extend(&model_config.hidden_sizes);
+        dims.push(model_config.output_size);
+        let (embd, mlp) =
+            train_parametric_umap_cpu(data, &graph_data, &dims, train_params, seed, verbosity);
+        let model = UmapMlp::from_dense_layers(model_config, mlp.dense_layers(), device);
+        return (
+            embd,
+            TrainedUmapModel::new(model, model_config.clone(), device.clone()),
+        );
+    }
+
     // `backward()` needs an autodiff device; a no-op if the caller passed one.
     let device = &device.clone().autodiff();
     let n_samples = data.nrows();
@@ -369,7 +372,6 @@ where
 #[cfg(test)]
 mod parametric_train_tests {
     use super::*;
-    use burn::data::dataloader::Dataset;
     use faer::Mat;
     #[test]
     fn test_data_to_tensor_shape() {
@@ -406,21 +408,56 @@ mod parametric_train_tests {
     }
 
     #[test]
-    fn test_graph_to_training_data() {
-        use crate::data::structures::CoordinateList;
+    fn test_flex_training_hands_weights_to_burn_model() {
+        use approx::assert_relative_eq;
+        use rand::Rng;
 
+        let n = 40;
+        let mut rng = StdRng::seed_from_u64(3);
+        let data = Mat::<f32>::from_fn(n, 6, |_, _| rng.random_range(-1.0..1.0));
+        let (mut row_indices, mut col_indices) = (Vec::new(), Vec::new());
+        for i in 0..n {
+            let j = (i + 1) % n;
+            row_indices.extend([i, j]);
+            col_indices.extend([j, i]);
+        }
         let graph = CoordinateList {
-            n_samples: 10,
-            row_indices: vec![0, 0, 1, 1, 2],
-            col_indices: vec![1, 2, 0, 2, 1],
-            values: vec![0.9, 0.8, 0.9, 0.7, 0.8],
+            row_indices,
+            col_indices,
+            values: vec![1.0; 2 * n],
+            n_samples: n,
         };
+        let config = UmapMlpConfig::from_params(6, vec![16, 8], 2);
+        let mut params = TrainParametricParams::<f32>::default_2d();
+        params.n_epochs = 3;
+        params.batch_size = 16;
 
-        let dataset = graph_to_trainings_data(&graph);
-
-        assert_eq!(dataset.len(), 5);
-        assert_eq!(dataset.get(0).unwrap(), (0, 1, 1.0));
-        assert_eq!(dataset.get(1).unwrap(), (0, 2, 1.0));
-        assert_eq!(dataset.get(2).unwrap(), (1, 0, 1.0));
+        let device = Device::flex();
+        let (embd, model) = train_parametric_umap(
+            data.as_ref(),
+            graph,
+            &config,
+            &params,
+            &device,
+            1,
+            Verbosity::Quiet,
+        );
+        let reloaded =
+            TrainedUmapModel::<f32>::from_bytes(&model.to_bytes().unwrap(), device).unwrap();
+        for pred in [
+            model.predict(data.as_ref()),
+            reloaded.predict(data.as_ref()),
+        ] {
+            for d in 0..2 {
+                for i in 0..n {
+                    assert_relative_eq!(
+                        pred[d][i],
+                        embd[d][i],
+                        epsilon = 1e-5,
+                        max_relative = 1e-4
+                    );
+                }
+            }
+        }
     }
 }

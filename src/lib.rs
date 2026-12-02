@@ -5106,8 +5106,9 @@ where
 ///   to be a tuple of `(Vec<Vec<usize>>, Vec<Vec<T>>)` with indices and
 ///   distances excluding self.
 /// * `umap_params` - Configuration parameters for parametric UMAP
-/// * `device` - Burn device for neural network training; switched to autodiff
-///   internally
+/// * `device` - Burn device for neural network training. `Device::flex()`
+///   trains on the faer CPU trainer; every other device trains with burn's
+///   autodiff.
 /// * `seed` - Random seed for reproducibility
 /// * `verbose` - If `0` -> silent or `1` for normal verbosity, `2` for detailed
 ///   verbosity.
@@ -5203,8 +5204,9 @@ where
 ///   ndarray 2-D array (with the `ndarray` feature) or a row-major
 ///   `(&[T], n_samples, n_features)` tuple. See [`ManifoldsMatrix`].
 /// * `umap_params` - Configuration parameters for parametric UMAP
-/// * `device` - Burn device for neural network training; switched to autodiff
-///   internally
+/// * `device` - Burn device for neural network training. `Device::flex()`
+///   trains on the faer CPU trainer; every other device trains with burn's
+///   autodiff.
 /// * `seed` - Random seed for reproducibility
 /// * `verbose` - If `0` -> silent or `1` for normal verbosity, `2` for detailed
 ///   verbosity.

@@ -5,11 +5,12 @@
 //! among its 15 nearest in the embedding.
 //!
 //! Environment:
-//! - `PARAM_BENCH_TRAINER` = `burn` (default) | `faer` | `umap` (non-parametric
+//! - `PARAM_BENCH_TRAINER` = `param` (default) | `umap` (non-parametric
 //!   reference)
 //! - `PARAM_BENCH_DATA` = path to raw f32 data with 50 columns, replacing the
 //!   synthetic clusters
-//! - `PARAM_BENCH_DEVICE` = `flex` (default) | `metal` (needs `burn_gpu`)
+//! - `PARAM_BENCH_DEVICE` = `flex` (default, the faer CPU trainer) | `metal`
+//!   (burn, needs `burn_gpu`)
 //! - `PARAM_BENCH_BATCH`, `PARAM_BENCH_EPOCHS`, `PARAM_BENCH_LR` override batch
 //!   size, epochs and learning rate
 //!
@@ -21,7 +22,6 @@ use burn::tensor::Device;
 use faer::Mat;
 use manifolds_rs::data::graph::UmapGraphParams;
 use manifolds_rs::data::synthetic::generate_clustered_data;
-use manifolds_rs::parametric::cpu_trainer::train_parametric_umap_cpu;
 use manifolds_rs::parametric::model::UmapMlpConfig;
 use manifolds_rs::parametric::parametric_train::train_parametric_umap;
 use manifolds_rs::parametric::sampling::EdgeSampler;
@@ -143,7 +143,7 @@ fn main() {
     {
         train_params.lr = lr;
     }
-    let trainer = std::env::var("PARAM_BENCH_TRAINER").unwrap_or_else(|_| "burn".into());
+    let trainer = std::env::var("PARAM_BENCH_TRAINER").unwrap_or_else(|_| "param".into());
     let backend = std::env::var("PARAM_BENCH_DEVICE").unwrap_or_else(|_| "flex".into());
 
     let (graph, _, _) = construct_umap_graph(
@@ -168,24 +168,8 @@ fn main() {
         kept.len()
     );
 
-    let mut dims = vec![N_DIM];
-    dims.extend(params.hidden_layers.iter().copied());
-    dims.push(2);
-
     let t = Instant::now();
     let embd: Vec<Vec<f32>> = match trainer.as_str() {
-        "faer" => {
-            train_parametric_umap_cpu(
-                data.as_ref(),
-                &graph,
-                &dims,
-                &train_params,
-                SEED,
-                Verbosity::Quiet,
-            )
-            .expect("faer training")
-            .0
-        }
         "umap" => umap(
             data.as_ref(),
             None,
@@ -225,8 +209,8 @@ fn main() {
     let r = recall(&exact_knn(&x_rm, N_DIM, K), &exact_knn(&y_rm, 2, K));
 
     println!(
-        "{trainer:<4} {:<5} batch {:>5} epochs {:>4} lr {:<6} fusion {:<5} | {:>8.2?} total, {:>7.3} s/epoch | recall@{K} {:.3}",
-        if trainer == "burn" { backend.as_str() } else { "cpu" },
+        "{trainer:<5} {:<5} batch {:>5} epochs {:>4} lr {:<6} fusion {:<5} | {:>8.2?} total, {:>7.3} s/epoch | recall@{K} {:.3}",
+        if trainer == "param" { backend.as_str() } else { "cpu" },
         train_params.batch_size,
         train_params.n_epochs,
         train_params.lr,

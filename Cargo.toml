@@ -81,7 +81,6 @@ burn = { version = "0.22.0", default-features = false, features = [
     "flex",
     "autodiff",
     "optim",
-    "dataset",
     "simd",
     "rayon",
 ], optional = true }

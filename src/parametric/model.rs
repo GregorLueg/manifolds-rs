@@ -2,6 +2,7 @@
 //! parametric UMAP.
 
 use bincode::{config, serde::decode_from_slice, serde::encode_to_vec};
+use burn::module::Param;
 use burn::store::ModuleRecord;
 use burn::tensor::{Bytes, Element};
 use burn::{nn::LeakyReluConfig, prelude::*};
@@ -81,6 +82,31 @@ impl UmapMlp {
             layers: layer_vec,
             activation,
         }
+    }
+
+    /// Build the model from trained dense weights.
+    ///
+    /// ### Params
+    ///
+    /// * `config` - The architecture the weights belong to
+    /// * `layers` - `(weight, bias)` per layer, weights row-major `in x out`
+    /// * `device` - The device on which to put the model
+    ///
+    /// ### Returns
+    ///
+    /// The model carrying the given weights.
+    pub fn from_dense_layers<T: Element>(
+        config: &UmapMlpConfig,
+        layers: Vec<(Vec<T>, Vec<T>)>,
+        device: &Device,
+    ) -> UmapMlp {
+        let mut model = UmapMlp::new(config, device);
+        for (layer, (w, b)) in model.layers.iter_mut().zip(layers) {
+            let [n_in, n_out] = layer.weight.dims();
+            layer.weight = Param::from_data(TensorData::new(w, [n_in, n_out]), device);
+            layer.bias = Some(Param::from_data(TensorData::new(b, [n_out]), device));
+        }
+        model
     }
 
     /// Forward pass of the model

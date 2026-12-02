@@ -14,7 +14,6 @@ use rand::{Rng, SeedableRng};
 use rayon::prelude::*;
 
 use crate::data::structures::CoordinateList;
-use crate::errors::ManifoldsError;
 use crate::parametric::parametric_train::TrainParametricParams;
 use crate::parametric::sampling::EdgeSampler;
 use crate::prelude::Verbosity;
@@ -31,6 +30,10 @@ const DIST_SQ_EPS: f64 = 1e-6;
 /// Clamp on the UMAP similarity, as in the burn loss. The gradient is zero
 /// where the clamp is active.
 const Q_CLAMP: f64 = 1e-7;
+
+/// Offset inside the square roots and the denominator of the correlation
+/// term, as in the burn loss.
+const CORR_EPS: f64 = 1e-8;
 
 /// Rows per block below which a batch is not split further. Keeps the per
 /// block GEMMs from becoming too short to amortise their setup.
@@ -206,6 +209,24 @@ impl<T: ManifoldsFloat> CpuMlp<T> {
         }
     }
 
+    /// Weights and biases per layer, weights row-major `in x out` as burn's
+    /// `Linear` stores them.
+    ///
+    /// ### Returns
+    ///
+    /// `(weight, bias)` per layer.
+    pub fn dense_layers(&self) -> Vec<(Vec<T>, Vec<T>)> {
+        (0..self.n_layers())
+            .map(|l| {
+                let (w, b) = self.layer(l);
+                let w_rm = (0..w.nrows())
+                    .flat_map(|i| w.row(i).iter().copied().collect::<Vec<_>>())
+                    .collect();
+                (w_rm, b.to_vec())
+            })
+            .collect()
+    }
+
     /// Embed data with the trained network.
     ///
     /// ### Params
@@ -362,6 +383,113 @@ fn umap_loss_grad<T: ManifoldsFloat>(
     loss / n_pairs
 }
 
+/// Negative Pearson correlation between input and embedding distances over
+/// all pairs of a batch, added to `dy` with weight `w`.
+///
+/// Pair `p` joins row `n_pos + p` (its destination or negative) with the
+/// source `p` for `p < n_pos`, else `(p - n_pos) / neg_rate`. With centred
+/// distances `xc`, `zc`, `num = mean(xc zc)`, `sx`, `sz` the standard
+/// deviations and `D = sx sz + eps`: `dcorr/dz_p = xc_p / (N D) - num sx zc_p
+/// / (N sz D^2)`, using that centred values sum to zero, then `dz_p/dy_i =
+/// (y_i - y_j) / z_p`.
+///
+/// ### Params
+///
+/// * `x` - Batch input rows `[src; dst; neg]`
+/// * `y` - Embedded rows, row-major `n_rows x n_dim`
+/// * `n_dim` - Embedding dimension
+/// * `n_pos` - Number of positive edges
+/// * `neg_rate` - Negatives per positive edge
+/// * `w` - Weight of the term
+/// * `dy` - Gradient w.r.t. `y`, added to
+///
+/// ### Returns
+///
+/// `w` times the negative correlation.
+#[allow(clippy::too_many_arguments)]
+fn corr_loss_grad<T: ManifoldsFloat>(
+    x: MatRef<'_, T>,
+    y: &[T],
+    n_dim: usize,
+    n_pos: usize,
+    neg_rate: usize,
+    w: T,
+    dy: &mut [T],
+) -> T {
+    let eps = T::from_f64(CORR_EPS).unwrap();
+    let n_pairs = n_pos * (1 + neg_rate);
+    let n = T::from_usize(n_pairs).unwrap();
+    let src = |p: usize| if p < n_pos { p } else { (p - n_pos) / neg_rate };
+
+    // (input distance, embedding distance) per pair
+    let dist: Vec<(T, T)> = (0..n_pairs)
+        .into_par_iter()
+        .map(|p| {
+            let (i, j) = (src(p), n_pos + p);
+            let dx: T = x
+                .row(i)
+                .iter()
+                .zip(x.row(j).iter())
+                .map(|(&u, &v)| (u - v) * (u - v))
+                .sum();
+            let dz: T = y[i * n_dim..(i + 1) * n_dim]
+                .iter()
+                .zip(&y[j * n_dim..(j + 1) * n_dim])
+                .map(|(&u, &v)| (u - v) * (u - v))
+                .sum();
+            ((dx + eps).sqrt(), (dz + eps).sqrt())
+        })
+        .collect();
+
+    let (sum_x, sum_z) = dist
+        .iter()
+        .fold((T::zero(), T::zero()), |(a, b), &(u, v)| (a + u, b + v));
+    let (mx, mz) = (sum_x / n, sum_z / n);
+    let (mut num, mut vx, mut vz) = (T::zero(), T::zero(), T::zero());
+    for &(u, v) in &dist {
+        let (xc, zc) = (u - mx, v - mz);
+        num += xc * zc;
+        vx += xc * xc;
+        vz += zc * zc;
+    }
+    let (num, sx, sz) = (num / n, (vx / n + eps).sqrt(), (vz / n + eps).sqrt());
+    let den = sx * sz + eps;
+
+    // dL/dz_p = -w dcorr/dz_p
+    let coef = |p: usize| {
+        let (u, v) = dist[p];
+        -w * ((u - mx) / (n * den) - num * sx * (v - mz) / (n * sz * den * den))
+    };
+
+    let (d_src, rest) = dy.split_at_mut(n_pos * n_dim);
+    let (d_dst, d_neg) = rest.split_at_mut(n_pos * n_dim);
+    d_src
+        .par_chunks_mut(n_dim)
+        .zip(d_dst.par_chunks_mut(n_dim))
+        .zip(d_neg.par_chunks_mut(n_dim * neg_rate))
+        .enumerate()
+        .for_each(|(i, ((gs, gd), gn))| {
+            let ys = &y[i * n_dim..(i + 1) * n_dim];
+            let pairs = std::iter::once((i, gd)).chain(
+                gn.chunks_exact_mut(n_dim)
+                    .enumerate()
+                    .map(|(k, g)| (n_pos + i * neg_rate + k, g)),
+            );
+            for (p, g_other) in pairs {
+                let j = n_pos + p;
+                let yo = &y[j * n_dim..(j + 1) * n_dim];
+                let c = coef(p) / dist[p].1;
+                for k in 0..n_dim {
+                    let f = c * (ys[k] - yo[k]);
+                    gs[k] += f;
+                    g_other[k] -= f;
+                }
+            }
+        });
+
+    -w * num / den
+}
+
 /// Loss and parameter gradient for one batch.
 ///
 /// ### Params
@@ -372,11 +500,13 @@ fn umap_loss_grad<T: ManifoldsFloat>(
 /// * `neg_rate` - Negatives per positive edge
 /// * `a` - Curve parameter
 /// * `b` - Curve parameter
+/// * `corr_weight` - Weight of the correlation term, skipped at zero
 /// * `grad` - Filled with the gradient, same layout as the parameters
 ///
 /// ### Returns
 ///
 /// The mean loss.
+#[allow(clippy::too_many_arguments)]
 fn batch_loss_grad<T: ManifoldsFloat>(
     mlp: &CpuMlp<T>,
     x: MatRef<'_, T>,
@@ -384,6 +514,7 @@ fn batch_loss_grad<T: ManifoldsFloat>(
     neg_rate: usize,
     a: T,
     b: T,
+    corr_weight: T,
     grad: &mut [T],
 ) -> T {
     let n_rows = x.nrows();
@@ -409,7 +540,10 @@ fn batch_loss_grad<T: ManifoldsFloat>(
         }
     }
     let mut dy = vec![T::zero(); n_rows * n_dim];
-    let loss = umap_loss_grad(&y, n_dim, n_pos, neg_rate, a, b, &mut dy);
+    let mut loss = umap_loss_grad(&y, n_dim, n_pos, neg_rate, a, b, &mut dy);
+    if corr_weight > T::zero() {
+        loss += corr_loss_grad(x, &y, n_dim, n_pos, neg_rate, corr_weight, &mut dy);
+    }
 
     let n_params = mlp.params.len();
     let total = blocks
@@ -448,14 +582,13 @@ fn batch_loss_grad<T: ManifoldsFloat>(
 /// * `data` - Input data, samples x features
 /// * `graph` - The UMAP graph
 /// * `dims` - Layer widths, input first, output last
-/// * `train_params` - Training parameters; `corr_weight` must be zero
+/// * `train_params` - Training parameters
 /// * `seed` - Seed for initialisation and sampling
 /// * `verbosity` - Epoch lines print at normal verbosity and above
 ///
 /// ### Returns
 ///
-/// `(embedding as [n_components][n_samples], trained network)`, or
-/// `UnsupportedCombination` if `corr_weight > 0`.
+/// `(embedding as [n_components][n_samples], trained network)`.
 pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
     data: MatRef<'_, T>,
     graph: &CoordinateList<T>,
@@ -463,14 +596,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
     train_params: &TrainParametricParams<T>,
     seed: usize,
     verbosity: Verbosity,
-) -> Result<(Vec<Vec<T>>, CpuMlp<T>), ManifoldsError> {
-    if train_params.corr_weight > T::zero() {
-        return Err(ManifoldsError::UnsupportedCombination {
-            feature: "corr_weight > 0",
-            context: "the faer CPU trainer",
-        });
-    }
-
+) -> (Vec<Vec<T>>, CpuMlp<T>) {
     let n_features = data.ncols();
     let neg_rate = train_params.neg_sample_rate;
     let sampler = EdgeSampler::new(graph);
@@ -523,6 +649,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
                 neg_rate,
                 train_params.a,
                 train_params.b,
+                train_params.corr_weight,
                 &mut grad,
             );
 
@@ -556,7 +683,7 @@ pub fn train_parametric_umap_cpu<T: ManifoldsFloat>(
     }
 
     let embedding = mlp.predict(data);
-    Ok((embedding, mlp))
+    (embedding, mlp)
 }
 
 ///////////
@@ -581,23 +708,57 @@ mod cpu_trainer_tests {
     #[test]
     fn test_cpu_mlp_gradient_matches_finite_differences() {
         let (x, n_pos, neg_rate) = toy_batch();
-        let mut mlp = CpuMlp::<f64>::new(&[4, 6, 5, 2], 3);
         let (a, b) = (1.577, 0.895);
-        let mut grad = vec![0.0; mlp.params.len()];
-        batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, &mut grad);
+        for corr in [0.0, 0.7] {
+            let mut mlp = CpuMlp::<f64>::new(&[4, 6, 5, 2], 3);
+            let mut grad = vec![0.0; mlp.params.len()];
+            batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, corr, &mut grad);
 
-        let h = 1e-6;
-        let mut scratch = vec![0.0; mlp.params.len()];
-        for k in 0..mlp.params.len() {
-            let orig = mlp.params[k];
-            mlp.params[k] = orig + h;
-            let lp = batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, &mut scratch);
-            mlp.params[k] = orig - h;
-            let lm = batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, &mut scratch);
-            mlp.params[k] = orig;
-            let fd = (lp - lm) / (2.0 * h);
-            assert_relative_eq!(grad[k], fd, epsilon = 1e-7, max_relative = 1e-5);
+            let h = 1e-6;
+            let mut scratch = vec![0.0; mlp.params.len()];
+            for k in 0..mlp.params.len() {
+                let orig = mlp.params[k];
+                mlp.params[k] = orig + h;
+                let lp =
+                    batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, corr, &mut scratch);
+                mlp.params[k] = orig - h;
+                let lm =
+                    batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, corr, &mut scratch);
+                mlp.params[k] = orig;
+                let fd = (lp - lm) / (2.0 * h);
+                assert_relative_eq!(grad[k], fd, epsilon = 1e-7, max_relative = 1e-5);
+            }
         }
+    }
+
+    #[test]
+    fn test_cpu_loss_matches_burn_loss() {
+        use crate::parametric::dataset::umap_loss_contiguous_with_correlation;
+        use burn::tensor::{Device, Tensor, TensorData};
+
+        let (x, n_pos, neg_rate) = toy_batch();
+        let n_rows = x.nrows();
+        let (a, b, corr) = (1.577, 0.895, 0.7);
+        let mut rng = StdRng::seed_from_u64(17);
+        let y: Vec<f64> = (0..n_rows * 2)
+            .map(|_| rng.random_range(-2.0..2.0))
+            .collect();
+        let x_rm: Vec<f64> = (0..n_rows)
+            .flat_map(|i| (0..4).map(move |j| (i, j)))
+            .map(|(i, j)| x[(i, j)])
+            .collect();
+
+        let mut dy = vec![0.0; y.len()];
+        let ours = umap_loss_grad(&y, 2, n_pos, neg_rate, a, b, &mut dy)
+            + corr_loss_grad(x.as_ref(), &y, 2, n_pos, neg_rate, corr, &mut dy);
+
+        let device = Device::flex();
+        let y_t = Tensor::<2>::from_data(TensorData::new(y, [n_rows, 2]), &device);
+        let x_t = Tensor::<2>::from_data(TensorData::new(x_rm, [n_rows, 4]), &device);
+        let burn: f64 =
+            umap_loss_contiguous_with_correlation(y_t, x_t, n_pos, neg_rate, a, b, corr)
+                .into_scalar::<f64>();
+        assert_relative_eq!(ours, burn, max_relative = 1e-4);
     }
 
     #[test]
@@ -625,7 +786,7 @@ mod cpu_trainer_tests {
         let (a, b) = (1.577, 0.895);
 
         let mut grad = vec![0.0; mlp.params.len()];
-        batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, &mut grad);
+        batch_loss_grad(&mlp, x.as_ref(), n_pos, neg_rate, a, b, 0.0, &mut grad);
 
         let mut acts = Vec::new();
         mlp.forward_block(x.as_ref(), &mut acts);
