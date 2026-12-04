@@ -146,8 +146,9 @@ pub struct UmapParams<T> {
     /// run with more than one thread.
     pub optimiser: String,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"nndescent"`.
     pub ann_type: String,
     /// Which embedding initialisation to use: `"spectral"` (default), `"pca"`,
@@ -202,8 +203,9 @@ where
     /// * `optimiser` - Which optimiser to use, e.g. `"adam_parallel"`.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `initialisation` - Which embedding initialisation to use, e.g.
     ///   `"spectral"`.
     /// * `init_range` - Optional initialisation range.
@@ -282,7 +284,7 @@ where
 ///   with a warning on stderr.
 /// * `k` - Number of nearest neighbours (typically 15-50).
 /// * `ann_type` - (Approximate) Nearest neighbour method: `"exhaustive"`,
-///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, or `"nndescent"`. If you
+///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, `"nndescent"` or `"pipnn"`. If you
 ///   provide a weird string, the function will default to `"kmknn"`
 /// * `umap_params` - UMAP-specific parameters (bandwidth, local_connectivity,
 ///   mix_weight)
@@ -694,8 +696,9 @@ pub struct TsneParams<T> {
     /// Defaults to `30.0`.
     pub perplexity: T,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"ivf"`.
     pub ann_type: String,
     /// Embedding initialisation method: `"pca"`, `"random"`, or `"spectral"`
@@ -747,8 +750,9 @@ where
     ///   (typical: 5-50).
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `initialisation` - Embedding initialisation method: `"pca"`,
     ///   `"random"`, or `"spectral"`.
     /// * `init_range` - Optional initialisation range to fix the initial
@@ -828,7 +832,7 @@ where
 /// * `perplexity` - Target perplexity (effective number of neighbours,
 ///   typical: 5-50)
 /// * `ann_type` - (Approximate) Nearest neighbour method: `"exhaustive"`,
-///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, or `"nndescent"`. If you
+///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, `"nndescent"` or `"pipnn"`. If you
 ///   provide a weird string, the function will default to `"kmknn"`
 /// * `nn_params` - Nearest neighbour search parameters
 /// * `seed` - Random seed for reproducibility
@@ -2252,8 +2256,9 @@ pub struct Fa2Params<T> {
     /// Defaults to `15`.
     pub k: usize,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"nndescent"`.
     pub ann_type: String,
     /// Embedding initialisation method: `"spectral"`, `"pca"` or `"random"`
@@ -2302,8 +2307,9 @@ where
     /// * `k` - Number of neighbours.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `initialisation` - Embedding initialisation method: `"spectral"`,
     ///   `"pca"` or `"random"`.
     /// * `init_range` - Optional initialisation range.
@@ -2689,8 +2695,9 @@ pub struct PhateParams<T> {
     /// Defaults to `5`.
     pub k: usize,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"ivf"`.
     pub ann_type: String,
     /// Nearest neighbour search parameters to use
@@ -2741,8 +2748,9 @@ where
     /// * `k` - Number of nearest neighbours.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `nn_params` - Nearest neighbour search parameters.
     /// * `diffusion_params` - Diffusion parameters. These cover the alpha
     ///   decay, kernel bandwidth scaling, graph symmetry, landmarks, SVD
@@ -2847,7 +2855,7 @@ fn check_diffusion_metric(method: &'static str, metric: &str) -> Result<(), Mani
 ///   joins the kernel while its affinity clears `thresh`, so make the graph
 ///   [`phate_search_width`] wide, as the internal search is.
 /// * `ann_type` - (Approximate) Nearest neighbour method: `"exhaustive"`,
-///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, or `"nndescent"`. If you
+///   `"kmknn"`, `"balltree"`, `"annoy"`, `"hnsw"`, `"nndescent"` or `"pipnn"`. If you
 ///   provide a weird string, the function will default to `"kmknn"`
 /// * `nn_params` - Nearest neighbour search parameters
 /// * `phate_params` - Full PHATE parameter struct. Reads `k` and every field of
@@ -3397,8 +3405,9 @@ pub struct PacmapParams<T> {
     /// Defaults to `2`.
     pub n_dim: usize,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"ivf"`.
     pub ann_type: String,
     /// Which optimiser to use. Options are `"adam"` and `"adam_parallel"`
@@ -3458,8 +3467,9 @@ where
     /// * `n_dim` - Number of dimensions for the embedding.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `optimiser` - Which optimiser to use. Options are `"adam"` and
     ///   `"adam_parallel"`.
     /// * `n_near` - Near pairs per point (attractive). The kNN search runs 50
@@ -3867,8 +3877,9 @@ pub struct LocalMapParams<T> {
     /// Output dimensionality. Defaults to `2`.
     pub n_dim: usize,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"ivf"`.
     pub ann_type: String,
     /// Which optimiser to use. Options are `"adam"` and `"adam_parallel"`.
@@ -4095,8 +4106,9 @@ pub struct NcvisParams<T> {
     /// Number of neighbours. Defaults to `15`.
     pub k: usize,
     /// (Approximate) nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"nndescent"`.
     pub ann_type: String,
     /// Initialisation: `"pca"`, `"random"` (standard normal) or `"ncvis"`
@@ -4144,8 +4156,9 @@ where
     /// * `k` - Number of neighbours.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `initialisation` - `"pca"`, `"random"` or `"ncvis"`.
     /// * `init_scale` - Standard deviation of the first initial axis.
     /// * `randomised` - Whether randomised SVD is used for the PCA
@@ -4430,8 +4443,9 @@ pub struct DiffusionMapsParams<T> {
     /// Defaults to `5`.
     pub k: usize,
     /// (Approximate) Nearest neighbour method. One of `"exhaustive"`, `"ivf"`,
-    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"` or `"balltree"`.
-    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    /// `"hnsw"`, `"nndescent"`, `"annoy"`, `"kmknn"`, `"balltree"` or `"pipnn"`.
+    /// The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    /// and `"pipnn_mlx"`.
     /// Defaults to `"nndescent"`.
     pub ann_type: String,
     /// Nearest neighbour search parameters
@@ -4508,7 +4522,7 @@ where
     /// * `n_dim` - Output embedding dimensionality.
     /// * `k` - Number of nearest neighbours for graph construction.
     /// * `ann_type` - ANN algorithm: `"exhaustive"`, `"kmknn"`, `"balltree"`,
-    ///   `"annoy"`, `"hnsw"`, or `"nndescent"`.
+    ///   `"annoy"`, `"hnsw"`, `"nndescent"` or `"pipnn"`.
     /// * `nn_params` - Nearest neighbour search parameters.
     /// * `bandwidth_scale` - Multiplicative factor on the adaptive kernel
     ///   bandwidth.
@@ -5016,8 +5030,9 @@ where
     /// * `k` - Number of nearest neighbours.
     /// * `ann_type` - (Approximate) nearest neighbour method. One of
     ///   `"exhaustive"`, `"ivf"`, `"hnsw"`, `"nndescent"`, `"annoy"`,
-    ///   `"kmknn"` or `"balltree"`.
-    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+    ///   `"kmknn"`, `"balltree"` or `"pipnn"`.
+    ///   The `mlx` feature adds `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"`
+    ///   and `"pipnn_mlx"`.
     /// * `hidden_layers` - Hidden layer sizes for the MLP encoder.
     /// * `nn_params` - Nearest neighbour parameters.
     /// * `graph_params` - UMAP graph generation parameters.
@@ -5320,7 +5335,7 @@ pub struct UmapParamsGpu<T> {
     /// rejected for densMAP.
     pub optimiser: String,
     /// Which GPU nearest neighbour search to use. One of `"exhaustive_gpu"`,
-    /// `"ivf_gpu"` or `"nndescent_gpu"`. Defaults to `"nndescent_gpu"`.
+    /// `"ivf_gpu"`, `"nndescent_gpu"` or `"pipnn_gpu"`. Defaults to `"nndescent_gpu"`.
     pub ann_type: String,
     /// Which embedding initialisation to use: `"spectral"` (default), `"pca"`,
     /// `"random"` or `"recursive"` (umap-learn 0.6).
@@ -5376,7 +5391,7 @@ where
     /// * `k` - How many neighbours to consider.
     /// * `optimiser` - Which optimiser to use, e.g. `"adam_gpu"`.
     /// * `ann_type` - Which GPU ANN search to use. One of `"exhaustive_gpu"`,
-    ///   `"ivf_gpu"` or `"nndescent_gpu"`.
+    ///   `"ivf_gpu"`, `"nndescent_gpu"` or `"pipnn_gpu"`.
     /// * `initialisation` - Which embedding initialisation to use, e.g.
     ///   `"spectral"`.
     /// * `init_range` - Optional initialisation range.
@@ -5458,8 +5473,8 @@ where
 /// * `precomputed_knn` - Optional precomputed kNN (indices, distances)
 ///   excluding self.
 /// * `k` - Number of nearest neighbours.
-/// * `ann_type` - GPU ANN method: `"exhaustive_gpu"`, `"ivf_gpu"` or
-///   `"nndescent_gpu"`.
+/// * `ann_type` - GPU ANN method: `"exhaustive_gpu"`, `"ivf_gpu"`,
+///   `"nndescent_gpu"` or `"pipnn_gpu"`.
 /// * `umap_params` - UMAP graph parameters (bandwidth, local_connectivity,
 ///   mix_weight).
 /// * `nn_params` - GPU nearest neighbour search parameters.
@@ -6094,8 +6109,8 @@ pub struct TsneParamsGpu<T> {
     /// Perplexity parameter controlling neighbourhood size (typical: 5-50)
     /// Defaults to `30.0`.
     pub perplexity: T,
-    /// Which GPU ANN search to use. One of `"exhaustive_gpu"`, `"ivf_gpu"` or
-    /// `"nndescent_gpu"`. Defaults to `"ivf_gpu"`.
+    /// Which GPU ANN search to use. One of `"exhaustive_gpu"`, `"ivf_gpu"`,
+    /// `"nndescent_gpu"` or `"pipnn_gpu"`. Defaults to `"ivf_gpu"`.
     pub ann_type: String,
     /// Embedding initialisation method: `"pca"`, `"random"`, or `"spectral"`
     /// Defaults to `"pca"`.
@@ -6147,7 +6162,7 @@ where
     /// * `perplexity` - Perplexity parameter controlling neighbourhood size
     ///   (typical: 5-50).
     /// * `ann_type` - GPU ANN algorithm. One of `"exhaustive_gpu"`,
-    ///   `"ivf_gpu"` or `"nndescent_gpu"`.
+    ///   `"ivf_gpu"`, `"nndescent_gpu"` or `"pipnn_gpu"`.
     /// * `initialisation` - Embedding initialisation method: `"pca"`,
     ///   `"random"`, or `"spectral"`.
     /// * `init_range` - Optional initialisation range.
@@ -6220,8 +6235,8 @@ where
 ///   `(&[T], n_samples, n_features)` tuple. See [`ManifoldsMatrix`].
 /// * `precomputed_knn` - Precomputed kNN (indices, distances) excluding self
 /// * `perplexity` - Target perplexity
-/// * `ann_type` - GPU ANN method: `"exhaustive_gpu"`, `"ivf_gpu"` or
-///   `"nndescent_gpu"`
+/// * `ann_type` - GPU ANN method: `"exhaustive_gpu"`, `"ivf_gpu"`,
+///   `"nndescent_gpu"` or `"pipnn_gpu"`
 /// * `nn_params` - GPU nearest neighbour search parameters
 /// * `device` - GPU device to use
 /// * `seed` - Random seed

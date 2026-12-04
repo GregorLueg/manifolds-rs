@@ -333,3 +333,144 @@ fn ivf_k_means_lloyd_and_emeans_both_recall() {
     }
     assert_eq!(search("not_a_k_means"), search("emeans"));
 }
+
+///////////
+// PiPNN //
+///////////
+
+#[test]
+fn pipnn_graph_matches_exhaustive() {
+    // A few leaves' worth of points, so the partition actually recurses.
+    let (data, _) = commons::create_diagnostic_data(400, 16, 42);
+    let k = 15;
+    let params = NearestNeighbourParams::<f64>::default();
+
+    let truth = run_ann_search(data.as_ref(), k, "exhaustive".to_string(), &params, 42, 0)
+        .unwrap()
+        .0;
+    let (idx, dist) =
+        run_ann_search(data.as_ref(), k, "pipnn".to_string(), &params, 42, 0).unwrap();
+
+    assert_eq!(idx.len(), data.nrows());
+    assert!(idx.iter().all(|r| r.len() == k), "rows must be full");
+    assert!(
+        idx.iter().enumerate().all(|(i, r)| !r.contains(&i)),
+        "self must not appear"
+    );
+    assert!(
+        dist.iter().all(|r| r.windows(2).all(|w| w[0] <= w[1])),
+        "rows must stay sorted"
+    );
+    let r = recall(&idx, &truth, k);
+    assert!(r > 0.95, "recall {r} is too low");
+}
+
+#[test]
+fn pipnn_returns_true_euclidean_distances() {
+    let (data, _) = commons::create_diagnostic_data(40, 8, 42);
+    let k = 5;
+    let params = NearestNeighbourParams::<f64>::default();
+
+    let (idx, dist) =
+        run_ann_search(data.as_ref(), k, "pipnn".to_string(), &params, 42, 0).unwrap();
+    let truth = run_ann_search(data.as_ref(), k, "exhaustive".to_string(), &params, 42, 0)
+        .unwrap()
+        .0;
+    let expected = brute_force_euclidean(&data, k);
+
+    // The nearest neighbour only, and only where PiPNN found the true one: it
+    // is approximate, and the f32 search limits agreement to rounding.
+    let mut compared = 0;
+    for ((got, want), (i, t)) in dist.iter().zip(&expected).zip(idx.iter().zip(&truth)) {
+        if i[0] == t[0] {
+            approx::assert_relative_eq!(got[0], want[0], max_relative = 1e-4);
+            compared += 1;
+        }
+    }
+    assert!(compared * 10 > dist.len() * 9, "too few rows to compare");
+}
+
+#[test]
+fn pipnn_cosine_recall() {
+    let (data, _) = commons::create_diagnostic_data(400, 16, 42);
+    let k = 15;
+    let params = NearestNeighbourParams {
+        dist_metric: "cosine".to_string(),
+        ..NearestNeighbourParams::<f64>::default()
+    };
+
+    let truth = run_ann_search(data.as_ref(), k, "exhaustive".to_string(), &params, 42, 0)
+        .unwrap()
+        .0;
+    let (idx, dist) =
+        run_ann_search(data.as_ref(), k, "pipnn".to_string(), &params, 42, 0).unwrap();
+
+    assert!(dist
+        .iter()
+        .flatten()
+        .all(|&d| (0.0..=2.0).contains(&d) && d.is_finite()));
+    let r = recall(&idx, &truth, k);
+    assert!(r > 0.95, "recall {r} is too low");
+}
+
+#[test]
+fn pipnn_is_reproducible() {
+    let (data, _) = commons::create_diagnostic_data(200, 10, 42);
+    let params = NearestNeighbourParams::<f64>::default();
+
+    let run = || run_ann_search(data.as_ref(), 10, "pipnn".to_string(), &params, 42, 0).unwrap();
+
+    assert_eq!(run(), run());
+}
+
+#[test]
+fn pipnn_wider_beam_does_not_lose_recall() {
+    let (data, _) = commons::create_diagnostic_data(400, 16, 42);
+    let k = 15;
+    let base = NearestNeighbourParams::<f64>::default();
+
+    let truth = run_ann_search(data.as_ref(), k, "exhaustive".to_string(), &base, 42, 0)
+        .unwrap()
+        .0;
+    let search = |ef_search: usize| {
+        let params = NearestNeighbourParams {
+            ef_search,
+            ..base.clone()
+        };
+        run_ann_search(data.as_ref(), k, "pipnn".to_string(), &params, 42, 0)
+            .unwrap()
+            .0
+    };
+
+    let narrow = recall(&search(k), &truth, k);
+    let wide = recall(&search(300), &truth, k);
+    assert!(wide >= narrow, "wide {wide} < narrow {narrow}");
+}
+
+#[test]
+fn pipnn_params_reach_the_build() {
+    // An invalid build parameter only errors if it gets to ann-search-rs.
+    let (data, _) = commons::create_diagnostic_data(40, 8, 42);
+    let params = NearestNeighbourParams {
+        pipnn: Some(PipnnParams {
+            r: 0,
+            ..PipnnParams::default()
+        }),
+        ..NearestNeighbourParams::<f64>::default()
+    };
+
+    let res = run_ann_search(data.as_ref(), 5, "pipnn".to_string(), &params, 42, 0);
+    assert!(res.is_err(), "r = 0 must be rejected");
+}
+
+#[test]
+fn pipnn_rejects_manhattan() {
+    let (data, _) = commons::create_diagnostic_data(40, 8, 42);
+    let params = NearestNeighbourParams {
+        dist_metric: "manhattan".to_string(),
+        ..NearestNeighbourParams::<f64>::default()
+    };
+
+    let res = run_ann_search(data.as_ref(), 5, "pipnn".to_string(), &params, 42, 0);
+    assert!(res.is_err());
+}

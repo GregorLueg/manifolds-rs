@@ -386,3 +386,102 @@ fn umap_gpu_integration_07_adam_v06_gpu() {
     println!("adam_v06_gpu separation ratio: {:.3}", min_inter / intra);
     assert!(min_inter / intra > 1.0);
 }
+
+/// Recall of a device kNN backend against the exact CPU search, after checking
+/// that every row is full and free of self.
+///
+/// ### Params
+///
+/// * `ann` - Device backend key
+/// * `params` - Device kNN parameters
+///
+/// ### Returns
+///
+/// Recall at `k = 15` on 2000 clustered points in 16 dimensions.
+fn device_knn_recall(ann: &str, params: &NearestNeighbourParamsGpu<f32>) -> f64 {
+    let (data, _) = create_diagnostic_data(400, 16, 42);
+    let k = 15;
+    let (exact, _) = run_ann_search(
+        data.as_ref(),
+        k,
+        "exhaustive".into(),
+        &NearestNeighbourParams::<f64>::default(),
+        42,
+        0,
+    )
+    .unwrap();
+
+    let data = mat_to_f32(data);
+    let device = WgpuDevice::default();
+    let (idx, dist) =
+        run_ann_search_gpu::<f32>(data.as_ref(), k, ann.into(), params, device.into(), 42, 0)
+            .unwrap();
+
+    assert!(idx
+        .iter()
+        .enumerate()
+        .all(|(i, row)| row.len() == k && !row.contains(&i)));
+    assert!(dist.iter().flatten().all(|d| d.is_finite() && *d >= 0.0));
+
+    let hits: usize = idx
+        .iter()
+        .zip(&exact)
+        .map(|(a, b)| a.iter().filter(|j| b.contains(j)).count())
+        .sum();
+    hits as f64 / (idx.len() * k) as f64
+}
+
+/// Test 8: PiPNN on wgpu agrees with the exact search, with the default beam
+/// and with an explicit one
+#[test]
+fn umap_gpu_integration_08_pipnn_gpu_recall() {
+    let default = device_knn_recall("pipnn_gpu", &NearestNeighbourParamsGpu::default());
+    let wide = device_knn_recall(
+        "pipnn_gpu",
+        &NearestNeighbourParamsGpu {
+            beam_width: Some(64),
+            ..NearestNeighbourParamsGpu::default()
+        },
+    );
+    println!("pipnn_gpu: recall {default:.4}, beam 64 {wide:.4}");
+    assert!(default >= 0.9, "recall {default:.4} < 0.9");
+    assert!(wide >= 0.9, "beam 64 recall {wide:.4} < 0.9");
+}
+
+/// Test 9: PiPNN build parameters reach the build behind the device search
+#[test]
+fn umap_gpu_integration_09_pipnn_gpu_params_reach_the_build() {
+    let data = mat_to_f32(create_diagnostic_data(40, 8, 42).0);
+    let params = NearestNeighbourParamsGpu::<f32> {
+        pipnn: Some(PipnnParams {
+            r: 0,
+            ..PipnnParams::default()
+        }),
+        ..NearestNeighbourParamsGpu::default()
+    };
+    let res = run_ann_search_gpu::<f32>(
+        data.as_ref(),
+        5,
+        "pipnn_gpu".into(),
+        &params,
+        WgpuDevice::default().into(),
+        42,
+        0,
+    );
+    assert!(res.is_err(), "r = 0 must be rejected");
+}
+
+/// Test 10: PiPNN on MLX through the device dispatch honours `beam_width`
+#[cfg(mlx_available)]
+#[test]
+fn umap_gpu_integration_10_pipnn_mlx_recall() {
+    let wide = device_knn_recall(
+        "pipnn_mlx",
+        &NearestNeighbourParamsGpu {
+            beam_width: Some(64),
+            ..NearestNeighbourParamsGpu::default()
+        },
+    );
+    println!("pipnn_mlx: beam 64 recall {wide:.4}");
+    assert!(wide >= 0.9, "recall {wide:.4} < 0.9");
+}

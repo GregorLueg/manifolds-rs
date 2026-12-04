@@ -253,7 +253,8 @@ let params = UmapParamsGpu::new_default_2d(
 );
 
 // Run GPU UMAP. ann_type defaults to "nndescent_gpu"; alternatives are
-// "exhaustive_gpu" (deterministic, brute force) and "ivf_gpu".
+// "exhaustive_gpu" (deterministic, brute force), "ivf_gpu" and "pipnn_gpu"
+// (PiPNN graph built on the CPU, beam search on the device).
 let device = WgpuDevice::default().into(); // a cubecl::Device
 let embedding = umap_gpu::<f32>(
     data.as_ref(),
@@ -647,7 +648,7 @@ let (data, _) = generate_clustered_data(10_000, 50, 5, 42);
 let data = Mat::<f32>::from_fn(data.nrows(), data.ncols(), |i, j| data[(i, j)] as f32);
 
 let params = UmapParams {
-    ann_type: "nndescent_mlx".into(), // or "exhaustive_mlx", "ivf_mlx"
+    ann_type: "nndescent_mlx".into(), // or "exhaustive_mlx", "ivf_mlx", "pipnn_mlx"
     optimiser: "adam_mlx".into(),
     ..UmapParams::default()
 };
