@@ -7,15 +7,17 @@ own changelog at [`python/CHANGELOG.md`](python/CHANGELOG.md).
 
 **Breaking changes**
 
-- `NearestNeighbourParams::new` takes a trailing `pipnn: Option<PipnnParams>`.
-  `NearestNeighbourParamsGpu::new` takes trailing `pipnn` and `beam_width`.
+- `NearestNeighbourParams::new` takes trailing `pipnn: Option<PipnnParams>`
+  and `pipnn_ef_search`. `NearestNeighbourParamsGpu::new` takes trailing
+  `pipnn` and `beam_width`.
 
 **Features**
 
 - New kNN backends `"pipnn"` (CPU), `"pipnn_gpu"` (wgpu) and `"pipnn_mlx"`
-  (MLX), from ann-search-rs. The device ones build the graph on the CPU and
-  beam-search it on the device. Euclidean and cosine only. `ef_search` sets the
-  CPU beam, `beam_width` the device one. `PipnnParams` is in the prelude.
+  (MLX), from ann-search-rs: a lower-memory alternative to NN-Descent. The
+  device ones build the graph on the CPU and beam-search it on the device.
+  Euclidean and cosine only. `pipnn_ef_search` (default 50) sets the CPU beam,
+  `beam_width` the device one. `PipnnParams` is in the prelude.
 - ann-search-rs 0.14.0. Existing backends give the same results at the same
   seed.
 

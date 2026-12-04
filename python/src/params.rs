@@ -261,6 +261,7 @@ where
     set(&mut p.k_means, r.get::<String>("k_means")?);
     p.nnd_n_trees = r.get::<usize>("nnd_n_trees")?.or(p.nnd_n_trees);
     set_pipnn_r(&mut p.pipnn, r.get::<usize>("pipnn_r")?);
+    set(&mut p.pipnn_ef_search, r.get::<usize>("pipnn_ef_search")?);
     r.finish()
 }
 

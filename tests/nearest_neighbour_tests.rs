@@ -432,9 +432,9 @@ fn pipnn_wider_beam_does_not_lose_recall() {
     let truth = run_ann_search(data.as_ref(), k, "exhaustive".to_string(), &base, 42, 0)
         .unwrap()
         .0;
-    let search = |ef_search: usize| {
+    let search = |pipnn_ef_search: usize| {
         let params = NearestNeighbourParams {
-            ef_search,
+            pipnn_ef_search,
             ..base.clone()
         };
         run_ann_search(data.as_ref(), k, "pipnn".to_string(), &params, 42, 0)

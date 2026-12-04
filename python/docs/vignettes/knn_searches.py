@@ -55,8 +55,8 @@ np.array_equal(indices, indices_kmknn)
 # ## Approximate searches
 #
 # The package is built for large data and pulls its approximate searches from
-# [ann-search-rs](https://github.com/GregorLueg/ann-search-rs). Five of them
-# are exposed, on top of the two exact ones. Default wheels add a sixth,
+# [ann-search-rs](https://github.com/GregorLueg/ann-search-rs). Six of them
+# are exposed, on top of the two exact ones. Default wheels add a seventh,
 # `"rinnd"`, from Leland McInnes' [rinnd](https://github.com/lmcinnes/rinnd):
 #
 # | Method | Class | Use case |
@@ -65,6 +65,7 @@ np.array_equal(indices, indices_kmknn)
 # | `"annoy"` | Tree | A single-cell classic. Scales to a few hundred thousand points at low dimensionality. |
 # | `"hnsw"` | Graph | Large data (500k and up), any dimensionality. Slower build, fast queries. The build uses a benign race. |
 # | `"nndescent"` | Graph | The all-rounder from 100k points on. Default for UMAP, densMAP, ForceAtlas2 and diffusion maps. |
+# | `"pipnn"` | Graph | The low-memory alternative to NN-Descent: a pruned graph, beam-searched for the kNN. Peaks 40 to 60% below NN-Descent's memory on single-cell data, at similar or longer run time. `pipnn_ef_search` trades recall for speed. |
 # | `"rinnd"` | Graph | rinnd's NN-Descent. Its SIMD kernels are tuned for x86 (AVX2), so it is the one to try there. `mf.rinnd_available()` says whether your build has it. |
 # | `"ivf"` | Cluster | The index behind FAISS. Large data, any dimensionality. `n_probes` trades recall for speed. Default for the t-SNE family, PaCMAP, LocalMAP and PHATE. |
 #
@@ -82,7 +83,16 @@ mf.NeighbourParams()
 # Every backend at three sizes, one run each.
 
 # %%
-BACKENDS = ["exhaustive", "kmknn", "balltree", "annoy", "hnsw", "nndescent", "ivf"]
+BACKENDS = [
+    "exhaustive",
+    "kmknn",
+    "balltree",
+    "annoy",
+    "hnsw",
+    "nndescent",
+    "pipnn",
+    "ivf",
+]
 if mf.rinnd_available():
     BACKENDS.insert(-1, "rinnd")
 

@@ -11,7 +11,8 @@ backend rather than choices:
 - **float32 at any size.** `fit` casts down to it, the only narrowing this
   package performs silently.
 - **Different neighbour backends.** ``"nndescent_gpu"``, ``"ivf_gpu"``,
-  ``"pipnn_gpu"`` and ``"exhaustive_gpu"``, with their own knobs. See `NeighbourParamsGpu`.
+  ``"pipnn_gpu"`` and ``"exhaustive_gpu"``, with their own knobs. See
+  `NeighbourParamsGpu`.
 - **Only the search and the optimiser run on the device.** The UMAP Adam update,
   the t-SNE optimiser with ``approx="fft_3k_gpu"``, and the SVD and k-means of
   PHATE's spectral landmark selection. Graph construction and the initialisation

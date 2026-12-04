@@ -103,7 +103,7 @@ pub struct NearestNeighbourParams<T> {
     pub m: usize,
     /// HNSW: construction budget
     pub ef_construction: usize,
-    /// HNSW / PiPNN: search budget, the beam width of the self-query
+    /// HNSW: search budget
     pub ef_search: usize,
     /// NNDescent: convergence criterion. If less than these percentage of
     /// neighbours have been updated, the algorithm counts as converged.
@@ -124,6 +124,8 @@ pub struct NearestNeighbourParams<T> {
     pub k_means: String,
     /// PiPNN: build parameters. `None` uses the ann-search-rs defaults.
     pub pipnn: Option<PipnnParams>,
+    /// PiPNN: beam width of the self-query, the recall knob. Defaults to `50`.
+    pub pipnn_ef_search: usize,
     /// Optional backend from outside this crate, used when `ann_type` matches
     /// its name. Not set by [`NearestNeighbourParams::new`]; assign the field.
     pub external_knn: Option<ExternalKnn>,
@@ -150,8 +152,7 @@ impl<T> NearestNeighbourParams<T> {
     ///
     /// * `m` - Number of edges to generate per layer.
     /// * `ef_construction` - Budget during the construction of the index.
-    /// * `ef_search` - Budget during the search of the index. Also the PiPNN
-    ///   beam width.
+    /// * `ef_search` - Budget during the search of the index.
     ///
     /// **NN Descent**
     ///
@@ -173,6 +174,7 @@ impl<T> NearestNeighbourParams<T> {
     /// **PiPNN**
     ///
     /// * `pipnn` - Build parameters. `None` for the ann-search-rs defaults.
+    /// * `pipnn_ef_search` - Beam width of the self-query.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         dist_metric: String,
@@ -194,6 +196,7 @@ impl<T> NearestNeighbourParams<T> {
         k_means: String,
         // pipnn
         pipnn: Option<PipnnParams>,
+        pipnn_ef_search: usize,
     ) -> Self {
         Self {
             dist_metric,
@@ -209,6 +212,7 @@ impl<T> NearestNeighbourParams<T> {
             n_probes,
             k_means,
             pipnn,
+            pipnn_ef_search,
             external_knn: None,
         }
     }
@@ -244,6 +248,7 @@ where
             k_means: "emeans".to_string(),
             // pipnn
             pipnn: None,
+            pipnn_ef_search: 50,
             external_knn: None,
         }
     }
@@ -602,7 +607,7 @@ where
             cast_knn(query_pipnn_self(
                 &index,
                 k + 1,
-                Some(params_nn.ef_search),
+                Some(params_nn.pipnn_ef_search),
                 true,
                 verbosity,
             ))?

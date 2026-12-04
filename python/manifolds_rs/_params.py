@@ -206,7 +206,7 @@ class NeighbourParams:
             ``k * n_tree * 20``.
         m: HNSW. Edges per node on the upper layers, ``2 * m`` on layer 0.
         ef_construction: HNSW. Candidate list width during the build.
-        ef_search: HNSW and PiPNN. Beam width at query time, the recall knob.
+        ef_search: HNSW. Beam width at query time, the recall knob.
         delta: NN-Descent and rinnd. Convergence threshold, as a fraction of
             neighbours updated in an iteration.
         nnd_n_trees: NN-Descent and rinnd. Random projection trees seeding the
@@ -219,6 +219,8 @@ class NeighbourParams:
         k_means: IVF and KmKNN. k-means training the centroids, ``"emeans"``
             or ``"lloyd"``. ``None`` gives e-means.
         pipnn_r: PiPNN. Maximum out-degree of the graph. ``None`` gives 32.
+        pipnn_ef_search: PiPNN. Beam width of the self-query, the recall knob.
+            ``None`` gives 50.
     """
 
     n_tree: int | None = None
@@ -233,6 +235,7 @@ class NeighbourParams:
     n_probes: int | None = None
     k_means: str | None = None
     pipnn_r: int | None = None
+    pipnn_ef_search: int | None = None
 
     @beartype
     def __post_init__(self) -> None:

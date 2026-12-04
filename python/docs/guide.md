@@ -81,6 +81,14 @@ surprises people who assume exact means slow. `"exhaustive"` is for ground
 truth. `"hnsw"`, `"annoy"` and `"balltree"` are there for the cases where they
 win.
 
+Tight on memory? `"pipnn"` builds a pruned graph instead of an NN-Descent one
+and then beam-searches it, `pipnn_ef_search` being the recall knob. On 2.9
+million single-cell profiles in the
+[ann-search-rs benchmarks](https://github.com/GregorLueg/ann-search-rs/blob/main/docs/benchmarks_single_cell.md)
+it peaks 40 to 60% below NN-Descent's memory, at similar or longer run time
+depending on the recall you ask for. `"pipnn_gpu"` and `"pipnn_mlx"` do the same with the search
+on the device.
+
 Default wheels also carry `"rinnd"`, the NN-Descent from
 [rinnd](https://github.com/lmcinnes/rinnd). Its SIMD kernels target x86 (AVX2),
 so on x86 it is worth trying in place of `"nndescent"`. `rinnd_available()` says
