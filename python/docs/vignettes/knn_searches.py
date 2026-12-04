@@ -129,7 +129,8 @@ pl.DataFrame(
 # fastest, and the gap grows with N. kMkNN, which is exact, is close behind at
 # 50k and takes a quarter to a sixth of the exhaustive time on this tightly
 # clustered data. rinnd trails the other NN-Descent here, level with kMkNN,
-# without its x86 kernels (more on that below).
+# without its x86 kernels (more on that below). PiPNN takes about twice
+# NN-Descent's time: it is here for memory and recall, not speed.
 #
 # Annoy and HNSW are no faster than exhaustive here: a one-off self-query at
 # `k = 10` never pays back their index build. They earn their keep at larger N,
@@ -175,7 +176,8 @@ pl.DataFrame([precision(ann) for ann in BACKENDS[1:]]).with_columns(
 # that is exactly the kind of miss you don't care about. rinnd is the clearest
 # case: the lowest recall in the table, but its misses still sit within a
 # percent of the true distances. Part of that gap is its smaller forest, see
-# the next section. For a much deeper
+# the next section. PiPNN goes the other way: its beam search pays for the
+# extra time with recall close to HNSW's. For a much deeper
 # comparison of the methods, see the
 # [ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs).
 
