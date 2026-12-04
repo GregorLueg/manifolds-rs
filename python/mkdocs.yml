@@ -9,6 +9,8 @@ copyright: MIT licensed
 theme:
   name: material
   font: false
+  logo: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
+  favicon: https://cdn.jsdelivr.net/gh/bixverse/.github@v1/profile/assets/bixverse-icon-light.png
   features:
     - navigation.tabs
     - navigation.tabs.sticky
@@ -34,7 +36,7 @@ theme:
         name: Light mode
 
 extra_css:
-  - stylesheets/pkgdown.css
+  - https://cdn.jsdelivr.net/gh/bixverse/.github@v1/assets/mkdocs/bixverse.css
 
 nav:
   - Home: index.md
