@@ -9,7 +9,7 @@
 Dimensionality reduction in Rust, built for single cell and computational
 biology: UMAP, t-SNE and friends, generic over `f32`/`f64`, parallel via rayon,
 with GPU paths via wgpu or, on Apple Silicon, MLX. The kNN search comes from
-[ann-search-rs](https://github.com/GregorLueg/ann-search-rs).
+[ann-search-rs](https://github.com/bixverse/ann-search-rs).
 
 It powers the R package [manifoldsR](https://gregorlueg.github.io/manifoldsR/index.html),
 and there is a Python package on [PyPI](https://pypi.org/project/manifolds-rs/)
@@ -170,7 +170,7 @@ which one you got.
   kNN at 32 to 256 dimensions with embedding quality, UMAP and t-SNE
   optimisers, at 100k, 500k and 1m points.
 - kNN backends themselves: see the
-  [ann-search-rs benchmarks](https://github.com/GregorLueg/ann-search-rs#benchmarks).
+  [ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs#benchmarks).
 
 Everything is tested against synthetic data and sanity-checked on real single
 cell data, which is no substitute for looking at your own embeddings. Use the

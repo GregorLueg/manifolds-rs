@@ -84,7 +84,7 @@ win.
 Tight on memory? `"pipnn"` builds a pruned graph instead of an NN-Descent one
 and then beam-searches it, `pipnn_ef_search` being the recall knob. On 2.9
 million single-cell profiles in the
-[ann-search-rs benchmarks](https://github.com/GregorLueg/ann-search-rs/blob/main/docs/benchmarks_single_cell.md)
+[ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs/blob/main/docs/benchmarks_single_cell.md)
 it peaks 40 to 60% below NN-Descent's memory, at similar or longer run time
 depending on the recall you ask for. `"pipnn_gpu"` and `"pipnn_mlx"` do the same with the search
 on the device.

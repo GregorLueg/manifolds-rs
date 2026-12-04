@@ -55,7 +55,7 @@ np.array_equal(indices, indices_kmknn)
 # ## Approximate searches
 #
 # The package is built for large data and pulls its approximate searches from
-# [ann-search-rs](https://github.com/GregorLueg/ann-search-rs). Six of them
+# [ann-search-rs](https://github.com/bixverse/ann-search-rs). Six of them
 # are exposed, on top of the two exact ones. Default wheels add a seventh,
 # `"rinnd"`, from Leland McInnes' [rinnd](https://github.com/lmcinnes/rinnd):
 #
@@ -177,7 +177,7 @@ pl.DataFrame([precision(ann) for ann in BACKENDS[1:]]).with_columns(
 # percent of the true distances. Part of that gap is its smaller forest, see
 # the next section. For a much deeper
 # comparison of the methods, see the
-# [ann-search-rs benchmarks](https://github.com/GregorLueg/ann-search-rs).
+# [ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs).
 
 # %% [markdown]
 # ### Seeding NN-Descent
