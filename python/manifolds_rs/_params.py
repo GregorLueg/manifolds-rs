@@ -220,7 +220,7 @@ class NeighbourParams:
             or ``"lloyd"``. ``None`` gives e-means.
         pipnn_r: PiPNN. Maximum out-degree of the graph. ``None`` gives 32.
         pipnn_ef_search: PiPNN. Beam width of the self-query, the recall knob.
-            ``None`` gives 50.
+            ``None`` gives 64.
     """
 
     n_tree: int | None = None

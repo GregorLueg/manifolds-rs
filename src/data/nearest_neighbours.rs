@@ -124,7 +124,7 @@ pub struct NearestNeighbourParams<T> {
     pub k_means: String,
     /// PiPNN: build parameters. `None` uses the ann-search-rs defaults.
     pub pipnn: Option<PipnnParams>,
-    /// PiPNN: beam width of the self-query, the recall knob. Defaults to `50`.
+    /// PiPNN: beam width of the self-query, the recall knob. Defaults to `64`.
     pub pipnn_ef_search: usize,
     /// Optional backend from outside this crate, used when `ann_type` matches
     /// its name. Not set by [`NearestNeighbourParams::new`]; assign the field.
@@ -248,7 +248,7 @@ where
             k_means: "emeans".to_string(),
             // pipnn
             pipnn: None,
-            pipnn_ef_search: 50,
+            pipnn_ef_search: 64,
             external_knn: None,
         }
     }

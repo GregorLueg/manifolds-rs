@@ -9,7 +9,7 @@ Requires `manifolds-rs` 0.11.0.
 
 - `ann="pipnn"`, `"pipnn_gpu"` and, in an mlx build, `"pipnn_mlx"`: PiPNN
   kNN graphs, a lower-memory alternative to NN-Descent. `pipnn_r` sets the
-  graph degree, `NeighbourParams.pipnn_ef_search` (default 50) and
+  graph degree, `NeighbourParams.pipnn_ef_search` (default 64) and
   `NeighbourParamsGpu.beam_width` the beam.
   Existing backends give the same results at the same seed.
 

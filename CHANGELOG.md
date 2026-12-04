@@ -16,7 +16,7 @@ own changelog at [`python/CHANGELOG.md`](python/CHANGELOG.md).
 - New kNN backends `"pipnn"` (CPU), `"pipnn_gpu"` (wgpu) and `"pipnn_mlx"`
   (MLX), from ann-search-rs: a lower-memory alternative to NN-Descent. The
   device ones build the graph on the CPU and beam-search it on the device.
-  Euclidean and cosine only. `pipnn_ef_search` (default 50) sets the CPU beam,
+  Euclidean and cosine only. `pipnn_ef_search` (default 64) sets the CPU beam,
   `beam_width` the device one. `PipnnParams` is in the prelude.
 - ann-search-rs 0.14.0. Existing backends give the same results at the same
   seed.

@@ -205,11 +205,11 @@ def test_pipnn_matches_exhaustive(metric: str, X: np.ndarray) -> None:
     truth, truth_dist = mf.knn_graph(X, k=10, metric=metric, ann="exhaustive")
     ind, dist = mf.knn_graph(X, k=10, metric=metric, ann="pipnn", seed=7)
     hits = sum(len(set(a) & set(b)) for a, b in zip(ind, truth, strict=True))
-    assert hits / truth.size > 0.9
+    assert hits / truth.size > 0.95
     # Approximate: a few rows miss their true nearest neighbour, so compare
     # distances only where the neighbour agrees.
     same = ind[:, 0] == truth[:, 0]
-    assert same.mean() > 0.9
+    assert same.mean() > 0.95
     assert np.allclose(dist[same, 0], truth_dist[same, 0], rtol=1e-4, atol=1e-5)
 
 
