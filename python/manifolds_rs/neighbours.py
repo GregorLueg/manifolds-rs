@@ -46,10 +46,11 @@ def knn_graph(
         k: Neighbours per point, excluding self.
         metric: ``"euclidean"``/``"l2"``, ``"cosine"`` or ``"manhattan"``/``"l1"``.
         ann: ``"exhaustive"``, ``"kmknn"``, ``"balltree"``, ``"annoy"``,
-            ``"hnsw"``, ``"ivf"`` or ``"nndescent"``. ``"kmknn"`` is exact and
-            holds up well into the hundreds of thousands; past that
-            ``"nndescent"`` or ``"hnsw"``. An mlx build adds
-            ``"exhaustive_mlx"``, ``"ivf_mlx"`` and ``"nndescent_mlx"``. Default
+            ``"hnsw"``, ``"ivf"``, ``"nndescent"`` or ``"pipnn"``. ``"kmknn"``
+            is exact and holds up well into the hundreds of thousands; past
+            that ``"nndescent"``, ``"pipnn"`` or ``"hnsw"``. An mlx build adds
+            ``"exhaustive_mlx"``, ``"ivf_mlx"``, ``"nndescent_mlx"`` and
+            ``"pipnn_mlx"``. Default
             builds add ``"rinnd"``, rinnd's NN-Descent, see `rinnd_available`.
         nn_params: Backend-specific knobs. See `NeighbourParams`.
         seed: Fixes anything randomised in the build.

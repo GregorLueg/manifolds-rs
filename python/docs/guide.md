@@ -37,7 +37,7 @@ distances reach you.
 So a graph you build yourself and hand to `fit` should hold true distances too.
 
 Metrics available: `"euclidean"`/`"l2"`, `"cosine"` and `"manhattan"`/`"l1"`.
-Manhattan needs `"nndescent"`, `"rinnd"`, `"hnsw"` or `"exhaustive"` as the backend. `PHATE`,
+Manhattan needs `"nndescent"`, `"rinnd"`, `"hnsw"` or `"exhaustive"` as the backend; `"pipnn"` refuses it. `PHATE`,
 `PHATEGpu` and `DiffusionMaps` with landmarks raise `ValueError` on it.
 
 ## Reusing the neighbour graph

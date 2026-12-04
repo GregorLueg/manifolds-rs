@@ -23,7 +23,9 @@ def test_mlx_names_point_at_the_build_flag(X: np.ndarray) -> None:
 
 
 @needs_mlx
-@pytest.mark.parametrize("ann", ["exhaustive_mlx", "ivf_mlx", "nndescent_mlx"])
+@pytest.mark.parametrize(
+    "ann", ["exhaustive_mlx", "ivf_mlx", "nndescent_mlx", "pipnn_mlx"]
+)
 def test_mlx_knn_drops_self(ann: str, X: np.ndarray) -> None:
     ind, dist = mf.knn_graph(X, 15, ann=ann)
     assert ind.shape == (X.shape[0], 15)

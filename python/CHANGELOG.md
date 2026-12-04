@@ -3,6 +3,15 @@
 Changes to the `manifolds-rs` Python package. The Rust crate it wraps,
 `manifolds-rs`, has its own changelog at [`../CHANGELOG.md`](../CHANGELOG.md).
 
+## 0.8.0
+
+Requires `manifolds-rs` 0.11.0.
+
+- `ann="pipnn"`, `"pipnn_gpu"` and, in an mlx build, `"pipnn_mlx"`: PiPNN
+  kNN graphs. `NeighbourParams.pipnn_r` and `NeighbourParamsGpu.pipnn_r` set
+  the graph degree, `ef_search` and `NeighbourParamsGpu.beam_width` the beam.
+  Existing backends give the same results at the same seed.
+
 ## 0.7.3
 
 Requires `manifolds-rs` 0.10.3.

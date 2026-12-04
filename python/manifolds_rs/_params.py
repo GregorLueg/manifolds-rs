@@ -39,13 +39,26 @@ _MLX = _manifolds.mlx_available()
 _RINND = _manifolds.rinnd_available()
 
 #: The MLX neighbour backends, accepted by both the CPU and GPU estimators.
-_MLX_ANN: frozenset[str] = frozenset({"exhaustive_mlx", "ivf_mlx", "nndescent_mlx"})
+_MLX_ANN: frozenset[str] = frozenset(
+    {"exhaustive_mlx", "ivf_mlx", "nndescent_mlx", "pipnn_mlx"}
+)
 
 #: CPU neighbour backends, from `parse_ann_search`. The `*_mlx` ones run on the
 #: Apple GPU through MLX and only exist in an `mlx` build. ``"rinnd"`` is added
 #: by the bindings, not the core, and only exists in a `rinnd` build.
 ANN_CPU: frozenset[str] = (
-    frozenset({"exhaustive", "kmknn", "balltree", "annoy", "hnsw", "ivf", "nndescent"})
+    frozenset(
+        {
+            "exhaustive",
+            "kmknn",
+            "balltree",
+            "annoy",
+            "hnsw",
+            "ivf",
+            "nndescent",
+            "pipnn",
+        }
+    )
     | (_MLX_ANN if _MLX else frozenset())
     | (frozenset({"rinnd"}) if _RINND else frozenset())
 )
@@ -57,9 +70,11 @@ ANN_GPU: frozenset[str] = frozenset(
         "exhaustive_gpu",
         "ivf_gpu",
         "nndescent_gpu",
+        "pipnn_gpu",
         "exhaustive",
         "ivf",
         "nndescent",
+        "pipnn",
     }
 ) | (_MLX_ANN if _MLX else frozenset())
 
@@ -191,7 +206,7 @@ class NeighbourParams:
             ``k * n_tree * 20``.
         m: HNSW. Edges per node on the upper layers, ``2 * m`` on layer 0.
         ef_construction: HNSW. Candidate list width during the build.
-        ef_search: HNSW. Beam width at query time, the recall knob.
+        ef_search: HNSW and PiPNN. Beam width at query time, the recall knob.
         delta: NN-Descent and rinnd. Convergence threshold, as a fraction of
             neighbours updated in an iteration.
         nnd_n_trees: NN-Descent and rinnd. Random projection trees seeding the
@@ -203,6 +218,7 @@ class NeighbourParams:
         n_probes: IVF. Cells visited per query. ``None`` gives ``sqrt(n_list)``.
         k_means: IVF and KmKNN. k-means training the centroids, ``"emeans"``
             or ``"lloyd"``. ``None`` gives e-means.
+        pipnn_r: PiPNN. Maximum out-degree of the graph. ``None`` gives 32.
     """
 
     n_tree: int | None = None
@@ -216,6 +232,7 @@ class NeighbourParams:
     n_list: int | None = None
     n_probes: int | None = None
     k_means: str | None = None
+    pipnn_r: int | None = None
 
     @beartype
     def __post_init__(self) -> None:
@@ -241,6 +258,10 @@ class NeighbourParamsGpu:
         n_tree: NN-Descent-GPU. Trees used to seed the graph.
         delta: NN-Descent-GPU. Convergence threshold.
         rho: NN-Descent-GPU. Sampling rate per iteration.
+        pipnn_r: PiPNN. Maximum out-degree of the graph, built on the CPU.
+            ``None`` gives 32.
+        beam_width: PiPNN. Beam width of the device search, the recall knob.
+            ``None`` picks it from ``k``.
     """
 
     n_list: int | None = None
@@ -250,6 +271,8 @@ class NeighbourParamsGpu:
     n_tree: int | None = None
     delta: int | float | None = None
     rho: int | float | None = None
+    pipnn_r: int | None = None
+    beam_width: int | None = None
 
     @beartype
     def __post_init__(self) -> None:
