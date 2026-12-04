@@ -1,8 +1,8 @@
 site_name: manifolds-rs
 site_description: UMAP, t-SNE, PHATE, PaCMAP, LocalMAP, diffusion maps, ForceAtlas2 and NCVis for single-cell and computational biology, in Rust.
-site_url: https://gregorlueg.github.io/manifolds-rs/
-repo_url: https://github.com/GregorLueg/manifolds-rs
-repo_name: GregorLueg/manifolds-rs
+site_url: https://bixverse.github.io/manifolds-rs/
+repo_url: https://github.com/bixverse/manifolds-rs
+repo_name: bixverse/manifolds-rs
 edit_uri: edit/main/python/docs/
 copyright: MIT licensed
 

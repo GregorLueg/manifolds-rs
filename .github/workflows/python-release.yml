@@ -41,7 +41,7 @@ jobs:
   # Version read, tag, GitHub release and the wheel matrix. Leaves the built
   # wheels as `dist-*` artefacts for the publish job below.
   build:
-    uses: GregorLueg/personal-actions/.github/workflows/python-maturin-release.yml@v1
+    uses: bixverse/actions/.github/workflows/python-maturin-release.yml@v1
     with:
       # Does not upload. As of v1 the reusable workflow has no publish job at
       # all, and this input only asks it to check the index first and skip the
@@ -73,7 +73,7 @@ jobs:
   # `job_workflow_ref` this file, which is what the PyPI publisher names.
   #
   # So the trusted publisher on PyPI must be configured as:
-  #   owner GregorLueg, repo manifolds-rs, workflow python-release.yml,
+  #   owner bixverse, repo manifolds-rs, workflow python-release.yml,
   #   environment pypi
   publish:
     name: Publish to PyPI

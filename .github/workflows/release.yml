@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   release:
-    uses: GregorLueg/personal-actions/.github/workflows/rust-release.yml@v1
+    uses: bixverse/actions/.github/workflows/rust-release.yml@v1
     with:
       publish-args: '--features parametric,fft_tsne,gpu,ndarray'
       # The gh-pages site here is the Python docs, and mkdocs-material's header

@@ -260,4 +260,4 @@ panels(
 # the build flag.
 #
 # Is it worth the trouble? See the
-# [wgpu vs MLX benchmarks](https://github.com/GregorLueg/manifolds-rs/blob/main/docs/benchmarks_mlx.md).
+# [wgpu vs MLX benchmarks](https://github.com/bixverse/manifolds-rs/blob/main/docs/benchmarks_mlx.md).
