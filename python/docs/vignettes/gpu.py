@@ -192,7 +192,9 @@ idx, dist = mf.knn_graph(X, k=15, ann="nndescent")
 # runs NN-Descent on the device and is the default for `UMAPGpu`, `DensMAPGpu`
 # and `PHATEGpu`. `TSNEGpu` and `DREAMSGpu` ask for `3 * perplexity`
 # neighbours and default to `"ivf_gpu"`, which holds up better at that `k`.
-# `"exhaustive_gpu"` is the third. A CPU-only name like `"hnsw"` is an error,
+# `"pipnn_gpu"` builds a PiPNN graph on the CPU and beam-searches it on the
+# device; `beam_width` in `NeighbourParamsGpu` is its recall knob.
+# `"exhaustive_gpu"` is the fourth. A CPU-only name like `"hnsw"` is an error,
 # not a silent fallback. The knobs live in `NeighbourParamsGpu`, a different set
 # from the CPU `NeighbourParams`.
 
@@ -249,8 +251,8 @@ panels(
 # mf.knn_graph(X, k=15, ann="ivf_mlx")
 # ```
 #
-# The neighbour backends are `"exhaustive_mlx"`, `"ivf_mlx"` and
-# `"nndescent_mlx"`. `TSNEGpu` and `DREAMSGpu` take `approx="fft_3k_mlx"` as
+# The neighbour backends are `"exhaustive_mlx"`, `"ivf_mlx"`,
+# `"nndescent_mlx"` and `"pipnn_mlx"`. `TSNEGpu` and `DREAMSGpu` take `approx="fft_3k_mlx"` as
 # well, with the search on wgpu and the optimiser on MLX. `PHATEGpu` takes
 # `landmark_method="spectral_mlx"` the same way. den-SNE has no MLX path, and
 # `DiffusionMaps` keeps its landmark selection on the CPU. Everything MLX runs
@@ -258,4 +260,4 @@ panels(
 # the build flag.
 #
 # Is it worth the trouble? See the
-# [wgpu vs MLX benchmarks](https://github.com/GregorLueg/manifolds-rs/blob/main/docs/benchmarks_mlx.md).
+# [wgpu vs MLX benchmarks](https://github.com/bixverse/manifolds-rs/blob/main/docs/benchmarks_mlx.md).

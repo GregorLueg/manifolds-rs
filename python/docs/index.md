@@ -1,7 +1,7 @@
 # manifolds-rs
 
 Dimensionality reduction for single-cell and computational biology. The
-[Rust crate](https://github.com/GregorLueg/manifolds-rs) does the work. This is a
+[Rust crate](https://github.com/bixverse/manifolds-rs) does the work. This is a
 scikit-learn shaped layer over it.
 
 Eleven algorithms on the CPU, five of them with GPU variants where the neighbour
@@ -66,6 +66,6 @@ in the group, so there is never a question of which wins.
   and the sharp edges.
 - [API reference](api/embeddings.md) for every parameter of every estimator,
   with what each `None` resolves to.
-- [Changelog](https://github.com/GregorLueg/manifolds-rs/blob/main/python/CHANGELOG.md)
+- [Changelog](https://github.com/bixverse/manifolds-rs/blob/main/python/CHANGELOG.md)
   for what changed in this package. It versions separately from the Rust crate,
   which keeps its own.

@@ -19,9 +19,9 @@ classifiers = [
 ]
 
 [project.urls]
-Documentation = "https://gregorlueg.github.io/manifolds-rs/"
-Repository = "https://github.com/GregorLueg/manifolds-rs"
-Changelog = "https://github.com/GregorLueg/manifolds-rs/blob/main/python/CHANGELOG.md"
+Documentation = "https://bixverse.github.io/manifolds-rs/"
+Repository = "https://github.com/bixverse/manifolds-rs"
+Changelog = "https://github.com/bixverse/manifolds-rs/blob/main/python/CHANGELOG.md"
 
 [project.optional-dependencies]
 # `mf.umap(adata)` / `mf.tsne(adata)`. scipy comes with anndata.

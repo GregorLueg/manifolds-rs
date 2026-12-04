@@ -4,12 +4,13 @@
 use ann_search_rs::prelude::*;
 use ann_search_rs::{
     build_exhaustive_index_gpu, build_ivf_index_gpu, build_knn_graph_nndescent_gpu,
-    query_exhaustive_index_gpu_self, query_ivf_index_gpu_self,
+    build_pipnn_index_gpu, query_exhaustive_index_gpu_self, query_ivf_index_gpu_self,
+    query_pipnn_index_gpu_self,
 };
 #[cfg(mlx_available)]
 use ann_search_rs::{
-    build_exhaustive_index_mlx, build_ivf_index_mlx, build_knn_graph_mlx,
-    query_exhaustive_index_mlx_self, query_ivf_index_mlx_self,
+    build_exhaustive_index_mlx, build_ivf_index_mlx, build_knn_graph_mlx, build_pipnn_index_mlx,
+    query_exhaustive_index_mlx_self, query_ivf_index_mlx_self, query_pipnn_index_mlx_self,
 };
 use cubecl::Device;
 use faer::MatRef;
@@ -22,6 +23,11 @@ use crate::prelude::*;
 // Helpers //
 /////////////
 
+/// Beam iterations per unit of beam width for the PiPNN device search when
+/// `beam_width` is set. The ann-search-rs rule of thumb (2 to 3 times the
+/// width), at its upper end so a wider beam is never cut short. Not tuned.
+const BEAM_ITERS_PER_WIDTH: usize = 3;
+
 /// Which search algorithm to use for the GPU-accelerated approximate nearest
 /// neighbour search. Default is set to NNDescentGPU.
 #[derive(Default)]
@@ -33,6 +39,8 @@ pub enum AnnSearchGpu {
     IvfGpu,
     /// Exhaustive
     ExhaustiveGpu,
+    /// PiPNN: CPU build, beam search on the device
+    PipnnGpu,
     /// NNDescent on MLX (Apple Silicon)
     #[cfg(mlx_available)]
     NNDescentMlx,
@@ -42,6 +50,9 @@ pub enum AnnSearchGpu {
     /// Exhaustive on MLX (Apple Silicon)
     #[cfg(mlx_available)]
     ExhaustiveMlx,
+    /// PiPNN on MLX (Apple Silicon)
+    #[cfg(mlx_available)]
+    PipnnMlx,
 }
 
 /// Parameters for the nearest neighbour search
@@ -68,6 +79,12 @@ pub struct NearestNeighbourParamsGpu<T> {
     pub delta: T,
     /// NNDescent-GPU: Sampling rate for the NNDescent iterations.
     pub rho: Option<T>,
+    /// PiPNN: build parameters (the build runs on the CPU). `None` uses the
+    /// ann-search-rs defaults.
+    pub pipnn: Option<PipnnParams>,
+    /// PiPNN: beam width of the device search. `None` lets ann-search-rs pick
+    /// it from `k`.
+    pub beam_width: Option<usize>,
 }
 
 impl<T> NearestNeighbourParamsGpu<T>
@@ -97,6 +114,12 @@ where
     /// * `n_tree` - Number of trees for kNN graph initialisation.
     /// * `delta` - Convergence threshold for NNDescent iterations.
     /// * `rho` - Sampling rate for NNDescent iterations.
+    ///
+    /// **PiPNN**
+    ///
+    /// * `pipnn` - Build parameters. `None` for the ann-search-rs defaults.
+    /// * `beam_width` - Beam width of the device search. `None` picks it from
+    ///   `k`.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         dist_metric: String,
@@ -109,6 +132,9 @@ where
         n_tree: Option<usize>,
         delta: T,
         rho: Option<T>,
+        // pipnn
+        pipnn: Option<PipnnParams>,
+        beam_width: Option<usize>,
     ) -> Self {
         Self {
             dist_metric,
@@ -119,6 +145,8 @@ where
             n_tree,
             delta,
             rho,
+            pipnn,
+            beam_width,
         }
     }
 
@@ -143,6 +171,8 @@ where
             n_tree: self.n_tree,
             delta: c(self.delta),
             rho: self.rho.map(c),
+            pipnn: self.pipnn.clone(),
+            beam_width: self.beam_width,
         }
     }
 }
@@ -169,6 +199,9 @@ where
             n_tree: None,
             delta: T::from(0.001).unwrap(),
             rho: None,
+            // pipnn
+            pipnn: None,
+            beam_width: None,
         }
     }
 }
@@ -178,8 +211,9 @@ where
 /// ### Params
 ///
 /// * `s` - String identifying the GPU ANN search. One of `"exhaustive_gpu"`,
-///   `"ivf_gpu"` or `"nndescent_gpu"`. With the MLX backend compiled in also
-///   `"exhaustive_mlx"`, `"ivf_mlx"` and `"nndescent_mlx"`.
+///   `"ivf_gpu"`, `"nndescent_gpu"` or `"pipnn_gpu"`, or the same without the
+///   `_gpu` suffix. With the MLX backend compiled in also `"exhaustive_mlx"`,
+///   `"ivf_mlx"`, `"nndescent_mlx"` and `"pipnn_mlx"`.
 ///
 /// ### Returns
 ///
@@ -189,12 +223,15 @@ pub fn parse_ann_search_gpu(s: &str) -> Option<AnnSearchGpu> {
         "exhaustive_gpu" | "exhaustive" => Some(AnnSearchGpu::ExhaustiveGpu),
         "ivf_gpu" | "ivf" => Some(AnnSearchGpu::IvfGpu),
         "nndescent_gpu" | "nndescent" => Some(AnnSearchGpu::NNDescentGpu),
+        "pipnn_gpu" | "pipnn" => Some(AnnSearchGpu::PipnnGpu),
         #[cfg(mlx_available)]
         "exhaustive_mlx" => Some(AnnSearchGpu::ExhaustiveMlx),
         #[cfg(mlx_available)]
         "ivf_mlx" => Some(AnnSearchGpu::IvfMlx),
         #[cfg(mlx_available)]
         "nndescent_mlx" => Some(AnnSearchGpu::NNDescentMlx),
+        #[cfg(mlx_available)]
+        "pipnn_mlx" => Some(AnnSearchGpu::PipnnMlx),
         _ => None,
     }
 }
@@ -215,7 +252,9 @@ pub fn parse_ann_search_gpu(s: &str) -> Option<AnnSearchGpu> {
 /// * `data` - The data matrix with samples x features
 /// * `k` - Number of neighbours to return (excluding self)
 /// * `ann_type` - Which GPU search to use. One of `"exhaustive_gpu"`,
-///   `"ivf_gpu"` or `"nndescent_gpu"`.
+///   `"ivf_gpu"`, `"nndescent_gpu"` or `"pipnn_gpu"`. With the MLX backend
+///   compiled in also `"exhaustive_mlx"`, `"ivf_mlx"`, `"nndescent_mlx"` and
+///   `"pipnn_mlx"`.
 /// * `params_nn` - Parameters for the GPU nearest neighbour search.
 /// * `device` - The GPU device to use.
 /// * `seed` - Seed for reproducibility.
@@ -300,6 +339,21 @@ where
 
             knn_graph_to_rows(graph)
         }
+        AnnSearchGpu::PipnnGpu => {
+            let index = build_pipnn_index_gpu::<f32>(
+                data_fp32.as_ref(),
+                params_nn.pipnn.clone(),
+                &params_nn.dist_metric,
+                seed,
+                verbosity,
+                device,
+            )?;
+            let query_params = params_nn.beam_width.map(|w| {
+                CagraGpuSearchParams::new(Some(w), Some(BEAM_ITERS_PER_WIDTH * w), None, None, None)
+            });
+
+            query_pipnn_index_gpu_self(&index, k + 1, query_params, true, verbosity)?
+        }
         #[cfg(mlx_available)]
         AnnSearchGpu::ExhaustiveMlx => {
             let index =
@@ -336,6 +390,21 @@ where
                 verbosity,
             )?;
             graph.extract_knn(Some(k), false, true)
+        }
+        #[cfg(mlx_available)]
+        AnnSearchGpu::PipnnMlx => {
+            let index = build_pipnn_index_mlx(
+                data_fp32.as_ref(),
+                params_nn.pipnn.clone(),
+                &params_nn.dist_metric,
+                seed,
+                verbosity,
+            )?;
+            let query_params = params_nn.beam_width.map(|w| {
+                CagraMlxSearchParams::new(Some(w), Some(BEAM_ITERS_PER_WIDTH * w), None, None, None)
+            });
+
+            query_pipnn_index_mlx_self(&index, k + 1, query_params, true, verbosity)?
         }
     };
 

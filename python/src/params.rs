@@ -260,7 +260,24 @@ where
     p.n_probes = r.get::<usize>("n_probes")?.or(p.n_probes);
     set(&mut p.k_means, r.get::<String>("k_means")?);
     p.nnd_n_trees = r.get::<usize>("nnd_n_trees")?.or(p.nnd_n_trees);
+    set_pipnn_r(&mut p.pipnn, r.get::<usize>("pipnn_r")?);
+    set(&mut p.pipnn_ef_search, r.get::<usize>("pipnn_ef_search")?);
     r.finish()
+}
+
+/// Set the PiPNN maximum degree, keeping every other build parameter.
+///
+/// ### Params
+///
+/// * `pipnn` - PiPNN build parameters, `None` for the ann-search-rs defaults.
+/// * `r` - Maximum out-degree, or `None` to leave `pipnn` alone.
+pub(crate) fn set_pipnn_r(pipnn: &mut Option<PipnnParams>, r: Option<usize>) {
+    if let Some(r) = r {
+        *pipnn = Some(PipnnParams {
+            r,
+            ..pipnn.take().unwrap_or_default()
+        });
+    }
 }
 
 /// Fill the `nn_params` group if present, and attach the backends this crate
@@ -1071,6 +1088,8 @@ where
     p.n_tree = r.get::<usize>("n_tree")?.or(p.n_tree);
     set(&mut p.delta, r.float::<T>("delta")?);
     p.rho = r.float::<T>("rho")?.or(p.rho);
+    set_pipnn_r(&mut p.pipnn, r.get::<usize>("pipnn_r")?);
+    p.beam_width = r.get::<usize>("beam_width")?.or(p.beam_width);
     r.finish()
 }
 

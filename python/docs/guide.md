@@ -37,7 +37,7 @@ distances reach you.
 So a graph you build yourself and hand to `fit` should hold true distances too.
 
 Metrics available: `"euclidean"`/`"l2"`, `"cosine"` and `"manhattan"`/`"l1"`.
-Manhattan needs `"nndescent"`, `"rinnd"`, `"hnsw"` or `"exhaustive"` as the backend. `PHATE`,
+Manhattan needs `"nndescent"`, `"rinnd"`, `"hnsw"` or `"exhaustive"` as the backend; `"pipnn"` refuses it. `PHATE`,
 `PHATEGpu` and `DiffusionMaps` with landmarks raise `ValueError` on it.
 
 ## Reusing the neighbour graph
@@ -80,6 +80,14 @@ better at that size.
 surprises people who assume exact means slow. `"exhaustive"` is for ground
 truth. `"hnsw"`, `"annoy"` and `"balltree"` are there for the cases where they
 win.
+
+Tight on memory? `"pipnn"` builds a pruned graph instead of an NN-Descent one
+and then beam-searches it, `pipnn_ef_search` being the recall knob. On 2.9
+million single-cell profiles in the
+[ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs/blob/main/docs/benchmarks_single_cell.md)
+it peaks 40 to 60% below NN-Descent's memory, at similar or longer run time
+depending on the recall you ask for. `"pipnn_gpu"` and `"pipnn_mlx"` do the same with the search
+on the device.
 
 Default wheels also carry `"rinnd"`, the NN-Descent from
 [rinnd](https://github.com/lmcinnes/rinnd). Its SIMD kernels target x86 (AVX2),

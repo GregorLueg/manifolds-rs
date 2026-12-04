@@ -1,4 +1,4 @@
-[![CI](https://github.com/GregorLueg/manifolds-rs/actions/workflows/test.yml/badge.svg)](https://github.com/GregorLueg/manifolds-rs/actions/workflows/test.yml)
+[![CI](https://github.com/bixverse/manifolds-rs/actions/workflows/test.yml/badge.svg)](https://github.com/bixverse/manifolds-rs/actions/workflows/test.yml)
 [![Crates.io](https://img.shields.io/crates/v/manifolds-rs.svg)](https://crates.io/crates/manifolds-rs)
 [![PyPI](https://img.shields.io/pypi/v/manifolds-rs.svg)](https://pypi.org/project/manifolds-rs/)
 [![docs.rs](https://img.shields.io/docsrs/manifolds-rs)](https://docs.rs/manifolds-rs)
@@ -9,13 +9,13 @@
 Dimensionality reduction in Rust, built for single cell and computational
 biology: UMAP, t-SNE and friends, generic over `f32`/`f64`, parallel via rayon,
 with GPU paths via wgpu or, on Apple Silicon, MLX. The kNN search comes from
-[ann-search-rs](https://github.com/GregorLueg/ann-search-rs).
+[ann-search-rs](https://github.com/bixverse/ann-search-rs).
 
 It powers the R package [manifoldsR](https://gregorlueg.github.io/manifoldsR/index.html),
 and there is a Python package on [PyPI](https://pypi.org/project/manifolds-rs/)
 (`manifolds-rs`, source in [`python/`](python/)) with scikit-learn shaped
 estimators and scanpy-style `mf.umap(adata)`. Changes live in the
-[CHANGELOG](https://github.com/GregorLueg/manifolds-rs/blob/main/CHANGELOG.md).
+[CHANGELOG](https://github.com/bixverse/manifolds-rs/blob/main/CHANGELOG.md).
 
 ## What's in it
 
@@ -41,9 +41,9 @@ Optimisers and approximations are picked by string:
 | UMAP optimiser | `"adam_parallel"` (default), `"adam"`, `"adam_v06"`, `"sgd"`, `"sgd_parallel"`, `"adam_gpu"`, `"adam_v06_gpu"`, `"adam_mlx"`, `"adam_v06_mlx"` |
 | t-SNE repulsion | `"bh"`, `"qd"`, `"fft"`, `"fft_3k"`, `"fft_3k_gpu"`, `"fft_3k_mlx"` |
 | PHATE landmarks | `"spectral"` (default), `"random"`, `"density"`, `"spectral_mlx"` |
-| kNN, CPU | `"nndescent"` (default), `"ivf"` (default for the t-SNE family), `"kmknn"`, `"exhaustive"`, `"hnsw"`, `"annoy"`, `"balltree"` |
-| kNN, wgpu | `"nndescent_gpu"` (default), `"ivf_gpu"` (default for t-SNE), `"exhaustive_gpu"` |
-| kNN, MLX | `"nndescent_mlx"`, `"ivf_mlx"`, `"exhaustive_mlx"` |
+| kNN, CPU | `"nndescent"` (default), `"ivf"` (default for the t-SNE family), `"kmknn"`, `"exhaustive"`, `"hnsw"`, `"pipnn"`, `"annoy"`, `"balltree"` |
+| kNN, wgpu | `"nndescent_gpu"` (default), `"ivf_gpu"` (default for t-SNE), `"pipnn_gpu"`, `"exhaustive_gpu"` |
+| kNN, MLX | `"nndescent_mlx"`, `"ivf_mlx"`, `"pipnn_mlx"`, `"exhaustive_mlx"` |
 | k-means (IVF, KmKNN, spectral landmarks) | `"emeans"` (default), `"lloyd"` |
 
 Distances: Euclidean and cosine. The `"nndescent"`, `"hnsw"` and `"exhaustive"` CPU
@@ -103,7 +103,7 @@ Running several embeddings on the same data? Build the kNN graph once with
 densMAP and ForceAtlas2 cut a wider graph to their `k`, with a warning.
 
 Worked examples for every method, including GPU and parametric UMAP, are in
-[docs/examples.md](https://github.com/GregorLueg/manifolds-rs/blob/main/docs/examples.md).
+[docs/examples.md](https://github.com/bixverse/manifolds-rs/blob/main/docs/examples.md).
 
 ## GPU
 
@@ -131,7 +131,7 @@ On an M1 Max the MLX kNN search is 1.3x to 3.2x faster than wgpu at equal
 recall, more at higher input dimension, and `"ivf_mlx"` is very fast indeed.
 The optimisers tie: UMAP's Adam and the three-kernel FFT t-SNE run level with
 wgpu from 100k to 1m points. The
-[benchmarks](https://github.com/GregorLueg/manifolds-rs/blob/main/docs/benchmarks_mlx.md)
+[benchmarks](https://github.com/bixverse/manifolds-rs/blob/main/docs/benchmarks_mlx.md)
 have the numbers. `f32` only.
 
 ```bash
@@ -166,11 +166,11 @@ which one you got.
 
 ## Benchmarks
 
-- [wgpu vs MLX](https://github.com/GregorLueg/manifolds-rs/blob/main/docs/benchmarks_mlx.md):
+- [wgpu vs MLX](https://github.com/bixverse/manifolds-rs/blob/main/docs/benchmarks_mlx.md):
   kNN at 32 to 256 dimensions with embedding quality, UMAP and t-SNE
   optimisers, at 100k, 500k and 1m points.
 - kNN backends themselves: see the
-  [ann-search-rs benchmarks](https://github.com/GregorLueg/ann-search-rs#benchmarks).
+  [ann-search-rs benchmarks](https://github.com/bixverse/ann-search-rs#benchmarks).
 
 Everything is tested against synthetic data and sanity-checked on real single
 cell data, which is no substitute for looking at your own embeddings. Use the
@@ -180,3 +180,14 @@ latest release; older ones carry known bugs, notably the PaCMAP one fixed in
 ## Licence
 
 MIT, see [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  <a href="https://github.com/bixverse">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-dark.png">
+      <img alt="Part of bixverse" src="https://raw.githubusercontent.com/bixverse/.github/main/profile/assets/bixverse-light.png" width="240">
+    </picture>
+  </a>
+</p>

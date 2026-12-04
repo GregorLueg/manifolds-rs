@@ -159,6 +159,7 @@ fn umap_mlx_integration_06_knn_recall_vs_exhaustive() {
         ("exhaustive_mlx", 0.99),
         ("ivf_mlx", 0.9),
         ("nndescent_mlx", 0.9),
+        ("pipnn_mlx", 0.9),
     ] {
         let (idx, dist) = run_ann_search(data.as_ref(), k, ann.into(), &params, 42, 0).unwrap();
         assert!(idx

@@ -28,6 +28,7 @@ pub use crate::utils::input::{ManifoldsMatrix, MatInput};
 pub use crate::utils::math::landmark_von_neumann_entropy;
 pub use crate::utils::potentials::calculate_potential;
 pub use crate::utils::traits::{AtomicFloat, ManifoldsFloat};
+pub use ann_search_rs::prelude::PipnnParams;
 
 #[cfg(feature = "gpu")]
 pub use crate::data::nearest_neighbours_gpu::*;

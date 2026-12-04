@@ -8,9 +8,16 @@ from conftest import reproducible
 
 import manifolds_rs as mf
 
-BACKENDS = ["exhaustive", "kmknn", "balltree", "annoy", "hnsw", "ivf", "nndescent"] + (
-    ["rinnd"] if mf.rinnd_available() else []
-)
+BACKENDS = [
+    "exhaustive",
+    "kmknn",
+    "balltree",
+    "annoy",
+    "hnsw",
+    "ivf",
+    "nndescent",
+    "pipnn",
+] + (["rinnd"] if mf.rinnd_available() else [])
 
 needs_rinnd = pytest.mark.skipif(
     not mf.rinnd_available(), reason="built without the rinnd feature"
@@ -190,3 +197,48 @@ def test_rinnd_drives_an_embedding(X: np.ndarray) -> None:
     emb = mf.UMAP(ann="rinnd", n_epochs=20).fit_transform(X)
     assert emb.shape == (X.shape[0], 2)
     assert np.isfinite(emb).all()
+
+
+@pytest.mark.parametrize("metric", ["euclidean", "cosine"])
+def test_pipnn_matches_exhaustive(metric: str, X: np.ndarray) -> None:
+    """High recall, and true distances in the same metric as the exact search."""
+    truth, truth_dist = mf.knn_graph(X, k=10, metric=metric, ann="exhaustive")
+    ind, dist = mf.knn_graph(X, k=10, metric=metric, ann="pipnn", seed=7)
+    hits = sum(len(set(a) & set(b)) for a, b in zip(ind, truth, strict=True))
+    assert hits / truth.size > 0.95
+    # Approximate: a few rows miss their true nearest neighbour, so compare
+    # distances only where the neighbour agrees.
+    same = ind[:, 0] == truth[:, 0]
+    assert same.mean() > 0.95
+    assert np.allclose(dist[same, 0], truth_dist[same, 0], rtol=1e-4, atol=1e-5)
+
+
+def test_pipnn_is_reproducible(X: np.ndarray) -> None:
+    a = mf.knn_graph(X, k=10, ann="pipnn", seed=3)
+    b = mf.knn_graph(X, k=10, ann="pipnn", seed=3)
+    assert np.array_equal(a[0], b[0])
+    assert np.array_equal(a[1], b[1])
+
+
+def test_pipnn_r_reaches_the_build(X: np.ndarray) -> None:
+    """Only the PiPNN build checks the degree, so an invalid one proves it got there."""
+    with pytest.raises(ValueError, match="r"):
+        mf.knn_graph(X, k=10, ann="pipnn", nn_params=mf.NeighbourParams(pipnn_r=0))
+
+
+def test_pipnn_ef_search_reaches_the_search(X: np.ndarray) -> None:
+    """A narrow PiPNN beam should not recall as well as a wide one."""
+    truth, _ = mf.knn_graph(X, k=10, ann="exhaustive", seed=7)
+
+    def recall(ef: int) -> float:
+        params = mf.NeighbourParams(pipnn_ef_search=ef)
+        ind, _ = mf.knn_graph(X, k=10, ann="pipnn", nn_params=params, seed=7)
+        hits = sum(len(set(f) & set(t)) for f, t in zip(ind, truth, strict=True))
+        return hits / truth.size
+
+    assert recall(300) >= recall(10)
+
+
+def test_pipnn_rejects_manhattan(X: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        mf.knn_graph(X, k=10, metric="manhattan", ann="pipnn")

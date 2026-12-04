@@ -10,8 +10,9 @@ backend rather than choices:
 
 - **float32 at any size.** `fit` casts down to it, the only narrowing this
   package performs silently.
-- **Different neighbour backends.** ``"nndescent_gpu"``, ``"ivf_gpu"`` and
-  ``"exhaustive_gpu"``, with their own knobs. See `NeighbourParamsGpu`.
+- **Different neighbour backends.** ``"nndescent_gpu"``, ``"ivf_gpu"``,
+  ``"pipnn_gpu"`` and ``"exhaustive_gpu"``, with their own knobs. See
+  `NeighbourParamsGpu`.
 - **Only the search and the optimiser run on the device.** The UMAP Adam update,
   the t-SNE optimiser with ``approx="fft_3k_gpu"``, and the SVD and k-means of
   PHATE's spectral landmark selection. Graph construction and the initialisation
@@ -77,7 +78,8 @@ class UMAPGpu(BaseEmbedding):
     ``"nndescent_gpu"`` builds the kNN graph with NN-Descent on the device and
     is the default for good reason: it is the one that scales.
     ``"exhaustive_gpu"`` gives exact neighbours and is the honest choice for
-    ground truth, at quadratic cost.
+    ground truth, at quadratic cost. ``"pipnn_gpu"`` builds a PiPNN graph on
+    the CPU and beam-searches it on the device.
 
     Args:
         n_components: Output dimensionality.
@@ -91,7 +93,8 @@ class UMAPGpu(BaseEmbedding):
         learning_rate: Initial learning rate.
         init: ``"spectral"``, ``"pca"``, ``"random"`` or ``"recursive"`` (the
             umap-learn 0.6 initialisation). Computed on the CPU either way.
-        ann: ``"nndescent_gpu"``, ``"ivf_gpu"`` or ``"exhaustive_gpu"``.
+        ann: ``"nndescent_gpu"``, ``"ivf_gpu"``, ``"pipnn_gpu"`` or
+            ``"exhaustive_gpu"``.
         optimiser: ``"adam_gpu"`` keeps the update on the device, as does
             ``"adam_v06_gpu"`` (the umap-learn 0.6 Adam). The CPU names
             (``"adam_parallel"``, ``"adam"``, ``"adam_v06"``, ``"sgd"``,
@@ -264,7 +267,8 @@ class TSNEGpu(BaseEmbedding):
         n_epochs: Optimisation epochs.
         learning_rate: ``None`` applies the ``max(N / 12, 200)`` heuristic.
         init: ``"pca"``, ``"spectral"`` or ``"random"``.
-        ann: ``"nndescent_gpu"``, ``"ivf_gpu"`` or ``"exhaustive_gpu"``.
+        ann: ``"nndescent_gpu"``, ``"ivf_gpu"``, ``"pipnn_gpu"`` or
+            ``"exhaustive_gpu"``.
         approx: ``"barnes_hut"``, ``"qd"``, ``"fft"`` or ``"fft_3k"`` (CPU
             optimisers, see `TSNE`), or ``"fft_3k_gpu"`` (GPU optimiser).
         randomised: Use randomised SVD for the PCA initialisation.
@@ -429,7 +433,8 @@ class PHATEGpu(BaseEmbedding):
             and runs the landmark selection on MLX.
         mds: ``"sgd_dense"`` (also ``"dense"``) or ``"classic"``.
         mds_iter: MDS iterations. ``None`` uses the backend default.
-        ann: ``"nndescent_gpu"``, ``"ivf_gpu"`` or ``"exhaustive_gpu"``.
+        ann: ``"nndescent_gpu"``, ``"ivf_gpu"``, ``"pipnn_gpu"`` or
+            ``"exhaustive_gpu"``.
         randomised: Use randomised SVD for the initialisation.
         seed: Fixes the sketch, the k-means initialisation and the MDS.
         verbose: ``0`` quiet, ``1`` normal, ``2`` detailed.

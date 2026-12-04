@@ -3,6 +3,24 @@
 Changes to the `manifolds-rs` crate. The Python package `manifolds-rs` has its
 own changelog at [`python/CHANGELOG.md`](python/CHANGELOG.md).
 
+## 0.11.0
+
+**Breaking changes**
+
+- `NearestNeighbourParams::new` takes trailing `pipnn: Option<PipnnParams>`
+  and `pipnn_ef_search`. `NearestNeighbourParamsGpu::new` takes trailing
+  `pipnn` and `beam_width`.
+
+**Features**
+
+- New kNN backends `"pipnn"` (CPU), `"pipnn_gpu"` (wgpu) and `"pipnn_mlx"`
+  (MLX), from ann-search-rs: a lower-memory alternative to NN-Descent. The
+  device ones build the graph on the CPU and beam-search it on the device.
+  Euclidean and cosine only. `pipnn_ef_search` (default 64) sets the CPU beam,
+  `beam_width` the device one. `PipnnParams` is in the prelude.
+- ann-search-rs 0.14.0. Existing backends give the same results at the same
+  seed.
+
 ## 0.10.3
 
 - New optimiser `"adam_v06_mlx"`: the umap-learn 0.6 Adam on MLX (Apple

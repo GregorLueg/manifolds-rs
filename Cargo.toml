@@ -1,10 +1,10 @@
 [package]
 name = "manifolds-rs"
-version = "0.10.3"
+version = "0.11.0"
 edition = "2021"
 authors = ["Gregor Lueg <gregorlueg@me.com>"]
 license = "MIT"
-repository = "https://github.com/GregorLueg/manifolds-rs"
+repository = "https://github.com/bixverse/manifolds-rs"
 description = "Embedding methods implemented in Rust: (parametric) UMAP, densMAP, tSNE, den-SNE, DREAMS, PHATE, Diffusion Maps, PaCMAP and ForceAtlas2."
 keywords = ["umap", "tsne", "phate", "manifold-learning", "embedding"]
 categories = ["algorithms", "mathematics", "science", "visualization"]
@@ -63,7 +63,7 @@ large_scale_diagnostics = []
 ndarray = ["dep:ndarray"]
 
 [dependencies]
-ann-search-rs = { version = "0.13.1" }
+ann-search-rs = { version = "0.14.0" }
 approx = "0.5.1"
 bincode = { version = "2.0.1", features = ["serde"], optional = true }
 burn = { version = "0.22.0", default-features = false, features = [

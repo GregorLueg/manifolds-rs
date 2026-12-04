@@ -115,7 +115,9 @@ def test_a_fixed_graph_makes_a_run_bit_reproducible(
     assert np.array_equal(a, b)
 
 
-@pytest.mark.parametrize("ann", ["nndescent_gpu", "ivf_gpu", "exhaustive_gpu"])
+@pytest.mark.parametrize(
+    "ann", ["nndescent_gpu", "ivf_gpu", "pipnn_gpu", "exhaustive_gpu"]
+)
 def test_every_device_backend_runs(ann: str, X32: np.ndarray) -> None:
     embedding = mf.UMAPGpu(n_epochs=20, ann=ann).fit_transform(X32)
     assert np.isfinite(embedding).all()
@@ -224,3 +226,15 @@ def test_gpu_tsne_takes_an_int_perplexity(name: str, X32: np.ndarray) -> None:
         X32.shape[0],
         2,
     )
+
+
+def test_pipnn_gpu_knobs_reach_the_search(X32: np.ndarray) -> None:
+    """An invalid degree only fails inside the PiPNN build; a beam width runs."""
+    with pytest.raises(ValueError, match="r"):
+        mf.UMAPGpu(
+            n_epochs=20, ann="pipnn_gpu", nn_params=mf.NeighbourParamsGpu(pipnn_r=0)
+        ).fit_transform(X32)
+    embedding = mf.UMAPGpu(
+        n_epochs=20, ann="pipnn_gpu", nn_params=mf.NeighbourParamsGpu(beam_width=64)
+    ).fit_transform(X32)
+    assert np.isfinite(embedding).all()
